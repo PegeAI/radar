@@ -1,0 +1,4 @@
+interface:
+  display_name: "商业雷达只读助手"
+  short_description: "从本机雷达或已授权快照筛选机会，比较资格、收益条件和有效期"
+  default_prompt: "使用 $radar-reader 从本机商业雷达筛选海外平台激励，列出准入限制和待核实事项。"

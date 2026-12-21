@@ -1,0 +1,29 @@
+# 读取约定 · Read contract v1.0
+
+- GET http://127.0.0.1:8736/api/v1/opportunities
+- 离线输入为 UTF-8 JSON Lines，每行一个完整响应页。客户端向标准输出写一个 JSON 数组。
+- Offline input is UTF-8 JSON Lines with one response page per line. The CLI writes a JSON array to stdout.
+
+| Filter | Values |
+|---|---|
+| market | 国内, 海外 |
+| kind | 全球商机, 平台激励, 规则变化 |
+| group | 内容变现, 平台激励, AI创作, 创意资产, 推广分佣, 数字产品, 技能服务, 独立开发, 全球接单, 电商机会, 商业需求, 新兴机会 |
+| key | Stable item key |
+| limit, offset | HTTP only. Page size 1–100, default 50. Offset starts at zero. |
+
+Use UTF-8 query encoding. Combine exact filters with AND. Page fields are version ("1.0"), lastRun, total, offset, nextOffset (null on last page), items. The client follows pagination and retains the first active match per key. A failed request raises an error. On 400 check arguments, on 429 wait at least a minute, on 503 stop and report unavailable.
+
+客户端固定每页请求 50 条，每页最多读取 2,000,000 字节。后续偏移量必须递增且不得超过 1,000,000。超过读取上限可能导致解析失败，不能当作空结果。
+
+The CLI requests 50 records per page, reads up to 2,000,000 bytes per response and requires a strictly increasing next offset no greater than 1,000,000.
+
+[字段示例 / Example](examples/demo.jsonl)
+
+- key, revision, title, platform, kind, group, market, region identify the listing and audience.
+- summary, eligibility, pay, action, change describe the opportunity. No payment guarantee.
+- url, evidence, evidenceLevel identify the source and its stated evidence type.
+- first is discovery time. checked is verification time. deadline is exclusive or empty if unknown. validUntil is the earlier of the next 72-hour review boundary and any deadline. Timestamps use ISO 8601 with offsets.
+- The reader filters by state 已核验 and validUntil. It also enforces an earlier explicit deadline. Optional detailPath is a relative website route. Optional scope signals a standing programme, time-limited campaign, buyer request or rule announcement. The demo uses fixed fictional timestamps, including future dates, to keep offline tests repeatable.
+
+渠道地区不代表本人资格。收录时间与原文发布时间不同。截止时间为空表示未知。请复核原文，快照可能已过时。空数组表示没有可返回的条目，接口错误单独处理。

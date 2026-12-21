@@ -1,0 +1,14 @@
+__pycache__/
+*.py[cod]
+.venv/
+.env*
+*.sqlite*
+*.db
+*.log
+*.jsonl
+!examples/demo.jsonl
+coverage-log/
+*.pem
+*.key
+.DS_Store
+*.zip
