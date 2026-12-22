@@ -1,8 +1,10 @@
-# PegeAI Radar · 全球商机雷达
+# Global Opportunity Radar · 全球商机雷达
+
+By [PegeAI](https://github.com/PegeAI) · Radar Reader
 
 Radar Reader 是面向希望筛选海外与国内商机、平台激励及规则变化的创作者和开发者的只读工具。可比较地区、准入限制、来源和有效期。仓库包含客户端、Skill 和合成样例。服务端与真实数据不在此仓库。
 
-[打开 PegeAI 全球商机雷达](https://pegeai.com/) · [浏览海外机会](https://pegeai.com/#overseas) · [查看 Agent 入口](https://pegeai.com/#agent)
+[打开 全球商机雷达](https://pegeai.com/) · [浏览海外机会](https://pegeai.com/#overseas) · [查看 Agent 入口](https://pegeai.com/#agent)
 
 想先看一条真实商机？打开网站，按标题查找机会，比较适用地区和上次复核时间，再点「查阅原文」确认准入条件。证据有效期与官方截止时间分开计算。
 
@@ -38,7 +40,7 @@ python3 -B skills/radar-reader/scripts/radar_client.py --online --market 海外
 
 ## English quick start
 
-[Explore PegeAI Radar](https://pegeai.com/) or [browse overseas opportunities](https://pegeai.com/#overseas). Search by title, review the verification date and check eligibility at the original source. Download and unpack the [release](https://github.com/PegeAI/radar/releases) or clone the tagged version above.
+[Explore Global Opportunity Radar](https://pegeai.com/) or [browse overseas opportunities](https://pegeai.com/#overseas). Search by title, review the verification date and check eligibility at the original source. Download and unpack the [release](https://github.com/PegeAI/radar/releases) or clone the tagged version above.
 
 Python 3.9+ is required, with no third-party dependencies. From the repository root, run the synthetic offline example and tests
 

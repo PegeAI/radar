@@ -1,4 +1,4 @@
 interface:
-  display_name: "商业雷达只读助手"
+  display_name: "全球商机雷达只读助手"
   short_description: "查询公开商机或授权快照，比较准入、费用和有效期"
   default_prompt: "使用 $radar-reader 查询海外数字产品机会，列出准入限制、来源和第一步。"
