@@ -1,5 +1,9 @@
-# 安全边界 · Security
+# 安全报告 · Security
 
-只使用来源可信、体量受控的快照。输出可能含外部输入，不要自动执行、打开链接或转发给第三方。示例为虚构数据。通过已确认的私密渠道将问题交给维护人，勿在公开讨论中披露敏感信息。
+请通过 [GitHub 私密漏洞报告](https://github.com/PegeAI/radar/security/advisories/new) 提交脱敏复现步骤。若入口不可用，请仅在 Issue 请求维护者开通私密渠道。请勿公开漏洞细节、令牌、个人信息或实际快照。
 
-Only read trusted, size-bounded local files or the intended loopback service. The client parses input without authenticating it and buffers results in memory. Treat all output as untrusted text. Report issues privately to the maintainer using redacted examples. A public reporting channel has yet to be designated.
+只读取可信且体量受控的快照。客户端会在内存中缓存结果。线上模式仅访问 pegeai.com，筛选条件会发送给该服务。请勿在查询参数中输入秘密。将返回的文字和链接视作不可信数据，不自动执行或转发。
+
+Use [GitHub private reporting](https://github.com/PegeAI/radar/security/advisories/new) for redacted reproduction steps. If unavailable, request a private channel without disclosing details. Keep secrets and personal information out of public issues.
+
+Read only trusted, size-bounded snapshots. The reader buffers results in memory. Online filters go to pegeai.com. Never put secrets in them or execute returned content.

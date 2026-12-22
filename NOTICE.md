@@ -1,5 +1,11 @@
-# 许可待确认 · License pending
+# 授权范围 · License scope
 
-内部评审候选版。尚未选择开源许可证，也未授予公开再分发许可。发布前应确认代码、文档及数据的授权范围。样例完全虚构。
+Copyright (c) 2026 PegeAI Radar contributors
 
-Internal review candidate. No open-source license has been selected and no public redistribution rights are granted. Confirm code, documentation and data permissions before release. All examples are fictional.
+本仓库自有的只读客户端、Skill 指令和宿主配置、文档、测试、打包脚本、CI 配置和虚构样例采用 [MIT](LICENSE)。分发时请保留版权与许可声明，包括单独分发 Skill 时。
+
+授权不涵盖 [PegeAI 网站](https://pegeai.com/)及服务端、采集和核验系统、网站数据、API 响应、用户快照、第三方内容和附件。品牌与商标权另行保留。使用客户端不代表获得官方背书。
+
+The MIT license covers the original reader, Skill instructions and host metadata, documentation, tests, packaging tools, CI configuration and fictional examples in this repository. Retain the copyright and permission notice when redistributing, including standalone Skill copies.
+
+The website, backend, collection and verification services, live data, API responses, user snapshots, third-party materials and attachments are outside this grant. No trademark rights or endorsement are granted. The CI template references actions/checkout under its own license and does not bundle it.

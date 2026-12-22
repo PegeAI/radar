@@ -1,6 +1,9 @@
 # 读取约定 · Read contract v1.0
 
-- GET http://127.0.0.1:8736/api/v1/opportunities
+[在 PegeAI 网站查看商机](https://pegeai.com/#discover) · [Agent 使用入口](https://pegeai.com/#agent)
+
+- Online GET https://pegeai.com/api/v1/opportunities
+- Local GET http://127.0.0.1:8736/api/v1/opportunities
 - 离线输入为 UTF-8 JSON Lines，每行一个完整响应页。客户端向标准输出写一个 JSON 数组。
 - Offline input is UTF-8 JSON Lines with one response page per line. The CLI writes a JSON array to stdout.
 
