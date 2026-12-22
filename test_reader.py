@@ -98,3 +98,110 @@ class ReaderAdditionalTests(unittest.TestCase):
             capture_output=True, text=True, encoding='utf8', check=True)
         self.assertEqual(json.loads(result.stdout), [])
         self.assertEqual(result.stderr, '')
+
+
+class OnlineCompatibilityTests(unittest.TestCase):
+    def setUp(self):
+        self.page = json.loads(SAMPLE.read_text(encoding='utf8'))
+
+    def response(self, page=None, status=200, body=None):
+        response = MagicMock(status=status)
+        response.length = None
+        response.read.return_value = (body if body is not None else
+                                      json.dumps(page).encode('utf-8'))
+        return response
+
+    def test_https_pages_read_only_and_deduplicate(self):
+        domestic, first = self.page['items']
+        second = dict(domestic, market='海外')
+        pages = [dict(self.page, items=[first], nextOffset=1),
+                 dict(self.page, items=[first, second], nextOffset=None)]
+        with patch.object(reader.http.client, 'HTTPSConnection') as connection:
+            conn = connection.return_value
+            conn.getresponse.side_effect = [self.response(p) for p in pages]
+            rows = list(reader.active(reader.pages({'market': '海外'}, online=True),
+                                      {'market': '海外'}, online=True))
+            self.assertEqual([r['key'] for r in rows], ['demo-illustration', 'demo-template'])
+            for call in connection.call_args_list:
+                self.assertEqual(call.args[:2], ('pegeai.com', 443))
+                self.assertGreater(call.kwargs['timeout'], 0)
+            from urllib.parse import urlsplit, parse_qs
+            for index, call in enumerate(conn.request.call_args_list):
+                self.assertEqual(len(call.args), 2)
+                self.assertEqual(call.args[0], 'GET')
+                url = urlsplit(call.args[1])
+                self.assertEqual(url.path, '/api/v1/opportunities')
+                self.assertEqual(parse_qs(url.query), {
+                    'market': ['海外'], 'limit': ['50'], 'offset': [str(index)]})
+                self.assertFalse(call.kwargs)
+            self.assertEqual(conn.close.call_count, 2)
+
+    def test_non_success_and_redirect_are_rejected(self):
+        for status in (301, 302, 307, 400, 429, 503):
+            with self.subTest(status=status), patch.object(
+                    reader.http.client, 'HTTPSConnection') as connection:
+                connection.return_value.getresponse.return_value = self.response(status=status)
+                with self.assertRaises(RuntimeError):
+                    list(reader.pages({}, online=True))
+                self.assertEqual(connection.call_count, 1)
+                connection.return_value.close.assert_called_once()
+
+    def test_timeout_closes_connection(self):
+        with patch.object(reader.http.client, 'HTTPSConnection') as connection:
+            connection.return_value.getresponse.side_effect = TimeoutError()
+            with self.assertRaises(TimeoutError):
+                list(reader.pages({}, online=True))
+            connection.return_value.close.assert_called_once()
+
+    def test_malformed_and_oversized_responses(self):
+        for body in (b'{', b'\xff', b'x' * 2_000_001):
+            with self.subTest(size=len(body)), patch.object(
+                    reader.http.client, 'HTTPSConnection') as connection:
+                connection.return_value.getresponse.return_value = self.response(body=body)
+                with self.assertRaises((ValueError, KeyError)):
+                    list(reader.pages({}, online=True))
+
+    def test_stalled_pagination(self):
+        with patch.object(reader.http.client, 'HTTPSConnection') as connection:
+            connection.return_value.getresponse.return_value = self.response(
+                dict(self.page, nextOffset=0))
+            with self.assertRaises(ValueError):
+                list(reader.pages({}, online=True))
+
+    def test_missing_fields_and_unknown_fields(self):
+        row = dict(self.page['items'][0], futureField={'note': 'synthetic'})
+        self.assertEqual(list(reader.active([dict(self.page, items=[row])], {},
+                                            online=True)), [row])
+        for field in ('key', 'state', 'validUntil'):
+            broken = dict(row)
+            del broken[field]
+            with self.subTest(field=field), self.assertRaises((KeyError, ValueError)):
+                list(reader.active([dict(self.page, items=[broken])], {}, online=True))
+
+    def test_expired_archived_and_empty(self):
+        first, second = self.page['items']
+        expired = dict(first, deadline='2000-01-01T00:00:00Z')
+        archived = dict(second, state='已撤回')
+        self.assertEqual(list(reader.active(
+            [dict(self.page, items=[expired, archived])], {}, online=True)), [])
+        self.assertEqual(list(reader.active(
+            [dict(self.page, items=[])], {}, online=True)), [])
+
+    def test_source_flags_are_exclusive(self):
+        result = subprocess.run([sys.executable, '-B', str(SCRIPT), '--online',
+                                 '--snapshot', str(SAMPLE)], capture_output=True)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertEqual(result.stdout, b'')
+
+    def test_online_errors_never_return_sample(self):
+        from contextlib import redirect_stdout, redirect_stderr
+        from io import StringIO
+        for failure, expected in ((TimeoutError(), 3), (ValueError(), 4)):
+            with self.subTest(failure=type(failure)), patch.object(
+                    reader, 'pages', side_effect=failure), patch.object(
+                    sys, 'argv', ['reader', '--online']):
+                out, err = StringIO(), StringIO()
+                with redirect_stdout(out), redirect_stderr(err):
+                    self.assertEqual(reader.main(), expected)
+                self.assertEqual(out.getvalue(), '')
+                self.assertTrue(err.getvalue())
