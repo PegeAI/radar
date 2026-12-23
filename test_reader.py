@@ -1,9 +1,11 @@
+import hashlib
 import importlib.util
 import json
 from pathlib import Path
 import subprocess
 import sys
 import unittest
+import zipfile
 from unittest.mock import patch, MagicMock
 
 ROOT = Path(__file__).resolve().parent
@@ -205,3 +207,146 @@ class OnlineCompatibilityTests(unittest.TestCase):
                     self.assertEqual(reader.main(), expected)
                 self.assertEqual(out.getvalue(), '')
                 self.assertTrue(err.getvalue())
+
+
+class SkillZipTests(unittest.TestCase):
+    """Standalone Skill ZIP packaging: whitelist, contents and failure paths."""
+
+    def setUp(self):
+        import tempfile
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.destination = Path(self.tmp.name) / 'skill.zip'
+        self.check = importlib.util.spec_from_file_location(
+            'check_bundle', ROOT / 'check_bundle.py')
+        bundle = importlib.util.module_from_spec(self.check)
+        self.check.loader.exec_module(bundle)
+        self.check = bundle
+
+    def whitelist(self):
+        return {key for key in self.check.SKILL_PACKAGE}
+
+    def test_build_skill_zip_contains_exactly_five_whitelisted_files(self):
+        digest = self.check.build_skill_zip(self.destination)
+        self.assertTrue(self.destination.exists())
+        with zipfile.ZipFile(self.destination) as archive:
+            names = sorted(archive.namelist())
+            self.assertEqual(names, [
+                'radar-reader/LICENSE',
+                'radar-reader/NOTICE.md',
+                'radar-reader/SKILL.md',
+                'radar-reader/agents/openai.yaml',
+                'radar-reader/scripts/radar_client.py',
+            ])
+            for name in names:
+                source = 'skills/radar-reader/' + name[len('radar-reader/'):] if not name.startswith('radar-reader/SKILL') else 'skills/radar-reader/SKILL.md'
+                if name in ('radar-reader/LICENSE',):
+                    source = 'LICENSE'
+                if name == 'radar-reader/NOTICE.md':
+                    source = 'NOTICE.md'
+                self.assertEqual(archive.read(name), (ROOT / source).read_bytes(),
+                                 msg=name)
+        self.assertEqual(digest, hashlib.sha256(self.destination.read_bytes()).hexdigest())
+        self.assertRegex(digest, r'^[0-9a-f]{64}$')
+
+    def test_skill_zip_whitelist_is_subset_of_bundle_and_unique(self):
+        whitelist = self.whitelist()
+        self.assertEqual(len(whitelist), 5)
+        self.assertTrue(whitelist.issubset(self.check.FILES))
+        self.assertEqual(len(set(self.check.SKILL_PACKAGE.values())), 5)
+        self.assertEqual(self.check.check_skill_whitelist(), sorted(self.check.SKILL_ARCHIVE_PATHS))
+
+    def test_build_rejects_unexpected_repository_file(self):
+        stranger = ROOT / 'stranger.txt'
+        stranger.write_text('synthetic', encoding='utf-8')
+        self.addCleanup(stranger.unlink)
+        with self.assertRaises(ValueError):
+            self.check.build_skill_zip(self.destination)
+        self.assertFalse(self.destination.exists())
+
+    def test_build_rejects_skill_file_outside_bundle_whitelist(self):
+        original = dict(self.check.SKILL_PACKAGE)
+        self.check.SKILL_PACKAGE['README.md'] = 'README.md'
+        self.addCleanup(self.check.SKILL_PACKAGE.clear)
+        self.addCleanup(self.check.SKILL_PACKAGE.update, original)
+        with self.assertRaises(ValueError):
+            self.check.build_skill_zip(self.destination)
+        self.assertFalse(self.destination.exists())
+
+    def test_build_rejects_wrong_archive_layout(self):
+        original = dict(self.check.SKILL_PACKAGE)
+        self.check.SKILL_PACKAGE['LICENSE'] = 'license.txt'
+        self.addCleanup(self.check.SKILL_PACKAGE.clear)
+        self.addCleanup(self.check.SKILL_PACKAGE.update, original)
+        with self.assertRaises(ValueError):
+            self.check.build_skill_zip(self.destination)
+        self.assertFalse(self.destination.exists())
+
+    def test_verify_rejects_missing_entry(self):
+        self.check.build_skill_zip(self.destination)
+        pruned = Path(self.tmp.name) / 'pruned.zip'
+        with zipfile.ZipFile(self.destination) as archive:
+            kept = [info for info in archive.infolist()
+                    if info.filename != 'radar-reader/NOTICE.md']
+            with zipfile.ZipFile(pruned, 'w', zipfile.ZIP_DEFLATED) as out:
+                for info in kept:
+                    out.writestr(info, archive.read(info))
+        self.addCleanup(pruned.unlink, missing_ok=True)
+        with self.assertRaises(ValueError):
+            self.check.verify_skill_zip(pruned)
+
+    def test_verify_rejects_extra_entry(self):
+        self.check.build_skill_zip(self.destination)
+        bloated = Path(self.tmp.name) / 'bloated.zip'
+        with zipfile.ZipFile(self.destination) as archive:
+            with zipfile.ZipFile(bloated, 'w', zipfile.ZIP_DEFLATED) as out:
+                for info in archive.infolist():
+                    out.writestr(info, archive.read(info))
+                out.writestr('radar-reader/EXTRA.md', 'synthetic')
+        self.addCleanup(bloated.unlink, missing_ok=True)
+        with self.assertRaises(ValueError):
+            self.check.verify_skill_zip(bloated)
+
+    def test_verify_rejects_top_level_drift(self):
+        self.check.build_skill_zip(self.destination)
+        moved = Path(self.tmp.name) / 'moved.zip'
+        with zipfile.ZipFile(self.destination) as archive:
+            with zipfile.ZipFile(moved, 'w', zipfile.ZIP_DEFLATED) as out:
+                for info in archive.infolist():
+                    out.writestr(info.filename.replace('radar-reader/', 'skills/radar-reader/'),
+                                 archive.read(info))
+        self.addCleanup(moved.unlink, missing_ok=True)
+        with self.assertRaises(ValueError):
+            self.check.verify_skill_zip(moved)
+
+    def test_verify_rejects_corrupt_archive(self):
+        self.check.build_skill_zip(self.destination)
+        corrupt = Path(self.tmp.name) / 'corrupt.zip'
+        payload = self.destination.read_bytes()
+        corrupt.write_bytes(payload[:len(payload) // 2] + payload[len(payload) // 2 + 20:])
+        self.addCleanup(corrupt.unlink, missing_ok=True)
+        with self.assertRaises((ValueError, zipfile.BadZipFile)):
+            self.check.verify_skill_zip(corrupt)
+
+    def test_cli_skill_zip_writes_archive_and_digest(self):
+        import tempfile
+        output = Path(tempfile.mkdtemp()) / 'cli-skill.zip'
+        self.addCleanup(output.unlink, missing_ok=True)
+        script = ROOT / 'check_bundle.py'
+        result = subprocess.run([sys.executable, '-B', str(script), '--skill-zip', str(output)],
+                                capture_output=True, text=True, encoding='utf-8', check=True)
+        self.assertTrue(output.exists())
+        self.assertIn('SHA-256:', result.stdout)
+        digest = result.stdout.split('SHA-256:', 1)[1].strip().splitlines()[0]
+        self.assertEqual(hashlib.sha256(output.read_bytes()).hexdigest(), digest)
+
+    def test_review_zip_mode_is_unchanged(self):
+        review = ROOT.parent / 'radar-reader-review.zip'
+        self.addCleanup(review.unlink, missing_ok=True)
+        subprocess.run([sys.executable, '-B', str(ROOT / 'check_bundle.py'), '--zip'],
+                       capture_output=True, text=True, check=True)
+        with zipfile.ZipFile(review) as archive:
+            names = archive.namelist()
+        self.assertTrue(all(name.startswith('radar-reader/') for name in names))
+        self.assertIn('radar-reader/skills/radar-reader/SKILL.md', names)
+        self.assertIn('radar-reader/examples/demo.jsonl', names)
