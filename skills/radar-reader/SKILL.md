@@ -1,14 +1,22 @@
 ---
 name: radar-reader
-description: Read and compare Radar opportunities, platform incentives and rule changes from the official online API, a local service or an authorized JSONL snapshot. Use for 读取商机、筛选副业、海外数字产品机会、查看平台激励及规则变化.
+description: Read and compare Radar opportunities, platform incentives and rule changes from the official public catalog, the v1 online API, a local service or an authorized JSONL snapshot. Use for 读取商机、筛选副业、海外数字产品机会、查看平台激励及规则变化.
 ---
 
-Run the bundled Python 3.9+ client from this skill directory. Select the source the user requests. For public opportunities use explicit online mode
+Run the bundled Python 3.9+ client from this skill directory. Select the source the user requests. For broad exploration use the public catalog
 
 ```sh
-python3 -B scripts/radar_client.py --online --market 海外
+python3 -B scripts/radar_client.py --catalog --market 海外
 ```
 
+Catalog output is an object containing catalogVersion, status, view, total and items.
+The default view includes long-term directions and verified dynamic opportunities.
+Use --view verified for current verified items and --view history for historical
+items. Mark pending verification and offline results. Historical items cannot
+be presented as available. Catalog kinds are channel, incentive, demand,
+rule_change and unknown. Check eligibility using publisher evidence.
+
+For explicit v1 compatibility use --online for verified dynamic opportunities.
 For a user-authorized snapshot, resolve its absolute path first and use
 `python3 -B scripts/radar_client.py --snapshot "/absolute/path/to/FILE.jsonl"`.
 With neither flag, the client queries the local service. Never substitute demo
