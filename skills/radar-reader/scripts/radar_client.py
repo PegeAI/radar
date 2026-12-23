@@ -1,10 +1,15 @@
-"""Read Radar v1 from a snapshot, loopback, or the official HTTPS API. No credentials."""
+"""Read Radar v1 or opt into the experimental HTTPS catalog. No credentials."""
 import argparse
+import hashlib
+import re
+import time
+from pathlib import Path
+from contextlib import closing
 import http.client
 import json
 import sys
-from datetime import datetime, timezone
-from urllib.parse import urlencode
+from datetime import datetime, timedelta, timezone
+from urllib.parse import urlencode, urlsplit
 
 PAGE_SIZE = 50
 MAX_RESPONSE_BYTES = 2_000_000
@@ -85,17 +90,260 @@ def active(source, filters, *, online=False):
             seen.add(row['key'])
             yield row
 
+
+# Catalog mode never forwards local filters and never falls back to v1.
+HEADER = {'formatVersion', 'catalogVersion', 'publishedAt'}
+ITEM_FIELDS = set('''id title summary track kind group market region eligibility
+    firstSeenAt sources verification verifiedAt reviewAt deadlineType deadlineAt lifecycle'''.split())
+GROUPS = '内容变现 平台激励 AI创作 创意资产 推广分佣 数字产品 技能服务 独立开发 全球接单 电商机会 商业需求 新兴机会'.split()
+WINDOW = {'dynamic': 72, 'long_term': 720}
+
+
+def require(ok):
+    if not ok:
+        raise ValueError('invalid catalog')
+
+
+def utc(value):
+    require(isinstance(value, str))
+    require(re.fullmatch(r'[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z', value))
+    return datetime.fromisoformat(value[:-1] + '+00:00')
+
+
+def decode(raw):
+    def unique(pairs):
+        obj = dict(pairs)
+        require(len(obj) == len(pairs))
+        return obj
+
+    require(len(raw) <= MAX_RESPONSE_BYTES)
+    return json.loads(raw.decode('utf-8'), object_pairs_hook=unique)
+
+
+def check_manifest(raw):
+    m = decode(raw)
+    require(type(m) is dict and set(m) == HEADER | {'file', 'sha256', 'itemCount', 'withdrawalCount'})
+    require(type(m['formatVersion']) is int and m['formatVersion'] == 1)
+    utc(m['publishedAt'])
+    require(re.fullmatch('[a-z0-9][a-z0-9-]{0,63}', m['catalogVersion']))
+    require(m['file'] == 'catalog-' + m['catalogVersion'] + '.json')
+    require(re.fullmatch('[0-9a-f]{64}', m['sha256']))
+    for k in ('itemCount', 'withdrawalCount'):
+        require(type(m[k]) is int and m[k] >= 0)
+    return m
+
+
+def plain(value):
+    require(isinstance(value, str) and value.strip())
+    require(not re.search(r'</?[a-zA-Z][^>]*>|[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]', value))
+    value.encode('utf-8')
+
+
+def check_item(row, published):
+    require(set(row) == ITEM_FIELDS)
+    for k in ('title', 'summary', 'region', 'eligibility'):
+        if row[k] is not None or k in ('title', 'summary'):
+            plain(row[k])
+    require(row['track'] in WINDOW)
+    require(row['market'] in ('国内', '海外', None))
+    require(row['group'] is None or row['group'] in GROUPS)
+    require(row['kind'] in ('channel', 'incentive', 'demand', 'rule_change', 'unknown'))
+    require(row['lifecycle'] in ('active', 'ended'))
+    require(utc(row['firstSeenAt']) <= published)
+    require(type(row['sources']) is list)
+    urls = set()
+    primary = False
+    for s in row['sources']:
+        require(type(s) is dict and set(s) == {'url', 'type', 'supports'})
+        require(s['type'] in ('primary', 'secondary'))
+        primary |= s['type'] == 'primary'
+        plain(s['supports'])
+        url = s['url']
+        plain(url)
+        link = urlsplit(url)
+        require(link.scheme == 'https' and link.hostname and link.port in (None, 443))
+        require(not link.username and '@' not in link.netloc and not re.search(r'[\\\s#]', url))
+        require(url not in urls)
+        urls.add(url)
+    require(row['verification'] in ('verified', 'pending'))
+    require((row['verifiedAt'] is None) == (row['reviewAt'] is None))
+    if row['verification'] == 'verified':
+        require(primary and row['verifiedAt'])
+    if row['verifiedAt'] is not None:
+        checked = utc(row['verifiedAt'])
+        require(checked <= published and utc(row['reviewAt']) - checked == timedelta(hours=WINDOW[row['track']]))
+    require(row['deadlineType'] in ('fixed', 'ongoing', 'unknown'))
+    require(primary or row['deadlineType'] == 'unknown')
+    if row['deadlineType'] == 'fixed':
+        utc(row['deadlineAt'])
+    else:
+        require(row['deadlineAt'] is None)
+
+
+def check_catalog(m, raw):
+    require(hashlib.sha256(raw).hexdigest() == m['sha256'])
+    doc = decode(raw)
+    require(type(doc) is dict and set(doc) == HEADER | {'items', 'withdrawals'})
+    require(type(doc['formatVersion']) is int and all(doc[k] == m[k] for k in HEADER))
+    published = utc(m['publishedAt'])
+    seen = set()
+    for field, count in (('items', 'itemCount'), ('withdrawals', 'withdrawalCount')):
+        rows = doc[field]
+        require(type(rows) is list and len(rows) == m[count])
+        last = ''
+        for row in rows:
+            require(type(row) is dict and re.fullmatch('[a-z][a-z0-9-]{3,66}', row['id']))
+            require(row['id'] not in seen and row['id'] > last)
+            last = row['id']
+            seen.add(last)
+            if field == 'items':
+                check_item(row, published)
+            else:
+                require(row == {'id': last, 'lifecycle': 'withdrawn'})
+    return doc
+
+
+def catalog_get(filename):
+    conn = http.client.HTTPSConnection('pegeai.com', 443, timeout=REQUEST_TIMEOUT)
+    try:
+        conn.request('GET', '/catalog/' + filename)
+        response = conn.getresponse()
+        if response.status == 410:
+            raise RadarHTTPError('catalog retired')
+        if response.status != 200:
+            raise OSError('catalog unavailable')
+        length = response.length
+        data = response.read(MAX_RESPONSE_BYTES + 1)
+        require(len(data) <= MAX_RESPONSE_BYTES and (length is None or length == len(data)))
+        return data
+    finally:
+        conn.close()
+
+
+def catalog_select(doc, view, filters, now, offline):
+    items = []
+    for original in doc['items']:
+        row = dict(original)
+        if row['reviewAt'] and utc(row['reviewAt']) <= now:
+            row['verification'] = 'pending'
+            if row['track'] == 'dynamic' and row['lifecycle'] == 'active':
+                row['lifecycle'] = 'expired'
+        if row['deadlineAt'] and utc(row['deadlineAt']) <= now:
+            row['lifecycle'] = 'ended'
+        if view == 'history':
+            if row['lifecycle'] == 'active':
+                continue
+        else:
+            if row['lifecycle'] != 'active':
+                continue
+            if row['verification'] != 'verified' and (offline or view == 'verified' or row['track'] == 'dynamic'):
+                continue
+        items.append(row)
+    # Stable sort retains the checked ascending ID order for ties.
+    items.sort(key=lambda i: i['firstSeenAt'], reverse=True)
+    if view == 'history':
+        items.extend(doc['withdrawals'])
+    return [i for i in items if all(i.get(k) == v for k, v in filters.items())]
+
+
+def read_catalog(db, view, filters, clock, fetch):
+    # One writer revalidates the manifest while concurrent readers wait.
+    db.execute('BEGIN IMMEDIATE')
+    db.execute('CREATE TABLE IF NOT EXISTS snapshot (id INTEGER PRIMARY KEY, checked REAL, manifest BLOB, data BLOB)')
+    db.execute('CREATE TABLE IF NOT EXISTS versions (version TEXT PRIMARY KEY, digest TEXT)')
+    db.execute('CREATE TABLE IF NOT EXISTS retired (id TEXT PRIMARY KEY)')
+    stored = db.execute('SELECT checked, manifest, data FROM snapshot WHERE id=1').fetchone()
+    retired = {r[0] for r in db.execute('SELECT id FROM retired')}
+    cached = None
+    if stored:
+        checked, old_manifest, old_bytes = stored
+        require(clock() >= checked)
+        old = check_manifest(old_manifest)
+        cached = check_catalog(old, old_bytes)
+        require({w['id'] for w in cached['withdrawals']} == retired)
+        require(db.execute('SELECT digest FROM versions WHERE version=?',
+                           (old['catalogVersion'],)).fetchone() == (old['sha256'],))
+    status = 'cached'
+    if cached is None or not 0 <= clock() - checked < 300:
+        try:
+            manifest = fetch('manifest.json')
+            m = check_manifest(manifest)
+            require(utc(m['publishedAt']).timestamp() <= clock())
+            known = db.execute('SELECT digest FROM versions WHERE version=?', (m['catalogVersion'],)).fetchone()
+            require(not known or known == (m['sha256'],))
+            data = old_bytes if cached and m == old else fetch(m['file'])
+            doc = check_catalog(m, data)
+            markers = {w['id'] for w in doc['withdrawals']}
+            require(retired <= markers)
+        except RadarHTTPError:
+            db.execute('DELETE FROM snapshot')
+            db.commit()
+            raise
+        except (OSError, http.client.HTTPException):
+            if not cached or not 0 <= clock() - checked < 3600 or view == 'history':
+                raise
+            status = 'offline'
+        else:
+            checked = clock()
+            db.execute('INSERT OR REPLACE INTO snapshot VALUES (1,?,?,?)', (checked, manifest, data))
+            db.execute('INSERT OR IGNORE INTO versions VALUES (?,?)', (m['catalogVersion'], m['sha256']))
+            db.executemany('INSERT OR IGNORE INTO retired VALUES (?)', ((i,) for i in markers))
+            cached, status = doc, 'refreshed'
+    instant = clock()
+    require(instant >= checked and (status != 'offline' or instant - checked < 3600))
+    now = datetime.fromtimestamp(instant, timezone.utc)
+    items = catalog_select(cached, view, filters, now, status == 'offline')
+    return dict(source='catalog', catalogVersion=cached['catalogVersion'], status=status,
+                confirmedAt=datetime.fromtimestamp(checked, timezone.utc).isoformat(),
+                view=view, total=len(items), items=items)
+
+
+def catalog_query(view, filters, folder=None, clock=time.time, fetch=catalog_get):
+    import sqlite3
+    folder = folder or Path.home() / '.cache' / 'radar-reader'
+    folder.mkdir(mode=0o700, parents=True, exist_ok=True)
+    path = folder / 'catalog.sqlite3'
+    require(not folder.is_symlink() and not path.is_symlink())
+    if 'key' in filters:
+        filters = dict(filters)
+        filters['id'] = filters.pop('key')
+    try:
+        with closing(sqlite3.connect(path, timeout=15)) as db, db:
+            return read_catalog(db, view, filters, clock, fetch)
+    except sqlite3.Error as error:
+        raise ValueError('catalog cache unavailable') from error
+
+
 def main():
     parser=argparse.ArgumentParser()
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument('--snapshot', metavar='PATH', help='read a local JSON Lines snapshot')
-    mode.add_argument('--online', action='store_true', help='query the official HTTPS API')
+    mode.add_argument('--online', action='store_true', help='query verified dynamic records from the v1 HTTPS API')
+    mode.add_argument('--catalog', action='store_true',
+                      help='experimental HTTPS catalog with local filtering and a persistent cache')
+    parser.add_argument('--view', choices=('default', 'verified', 'history'), help='catalog mode only; history requires a fresh cache or successful refresh')
     for key in ('market','group','kind','key'):
         parser.add_argument('--'+key)
     args=vars(parser.parse_args())
     snapshot = args.pop('snapshot')
     online = args.pop('online')
+    catalog = args.pop('catalog')
+    view = args.pop('view')
+    if view and not catalog:
+        parser.error('--view requires --catalog')
     filters = {k: v for k, v in args.items() if v}
+    if catalog:
+        try:
+            result = catalog_query(view or 'default', filters)
+            print(json.dumps(result, ensure_ascii=False))
+        except OSError:
+            print('Radar catalog unavailable', file=sys.stderr)
+            return 3
+        except (ImportError, RadarHTTPError, http.client.HTTPException, KeyError, TypeError,
+                ValueError, RecursionError, OverflowError):
+            print('Radar catalog unavailable or invalid', file=sys.stderr)
+            return 4
+        return 0
     if snapshot is not None:
         try:
             stream = argparse.FileType('r', encoding='utf-8')(snapshot)

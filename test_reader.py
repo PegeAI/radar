@@ -210,6 +210,195 @@ class OnlineCompatibilityTests(unittest.TestCase):
                 self.assertTrue(err.getvalue())
 
 
+class CatalogTests(unittest.TestCase):
+    def setUp(self):
+        import tempfile
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.folder = Path(tmp.name)
+        self.now = reader.utc('2026-03-01T00:00:00Z').timestamp()
+        sample = dict(id='demo-call', title='Demo', summary='Fictional call', track='dynamic',
+                      kind='incentive', group=None, market=None, region=None, eligibility=None,
+                      firstSeenAt='2026-02-28T00:00:00Z',
+                      sources=[dict(url='https://studio.example/demo', type='primary', supports='demo')],
+                      verification='verified', verifiedAt='2026-03-01T00:00:00Z',
+                      reviewAt='2026-03-04T00:00:00Z', deadlineType='unknown',
+                      deadlineAt=None, lifecycle='active')
+        self.rows = [
+            sample,
+            dict(sample, id='demo-guide', track='long_term', reviewAt='2026-03-31T00:00:00Z'),
+            dict(sample, id='demo-pending', track='long_term', reviewAt=None, verifiedAt=None,
+                 verification='pending', sources=[]),
+        ]
+        self.files = {}
+        self.publish('v1', self.rows)
+        self.fetch = MagicMock(side_effect=self.files.__getitem__)
+
+    def publish(self, version, rows, withdrawn=()):
+        header = dict(formatVersion=1, catalogVersion=version, publishedAt='2026-03-01T00:00:00Z')
+        doc = dict(header, items=rows, withdrawals=[dict(id=k, lifecycle='withdrawn') for k in withdrawn])
+        filename = 'catalog-' + version + '.json'
+        data = json.dumps(doc).encode()
+        self.files[filename] = data
+        manifest = dict(header, file=filename, sha256=hashlib.sha256(data).hexdigest(),
+                        itemCount=len(rows), withdrawalCount=len(withdrawn))
+        self.files['manifest.json'] = json.dumps(manifest).encode()
+
+    def query(self, view='default', **filters):
+        return reader.catalog_query(view, filters, self.folder, lambda: self.now, self.fetch)
+
+    def test_reject_modified_cache_and_clock_regression(self):
+        import sqlite3
+        from contextlib import closing
+        self.query()
+        self.now -= 1
+        with self.assertRaises(ValueError):
+            self.query()
+        self.now += 2
+        with closing(sqlite3.connect(self.folder / 'catalog.sqlite3')) as db, db:
+            db.execute("UPDATE snapshot SET data=?", (b'{}',))
+        with self.assertRaises(ValueError):
+            self.query()
+
+    def test_pending_override_before_review_date(self):
+        self.rows[1]['verification'] = 'pending'
+        self.publish('v2', self.rows)
+        self.assertEqual(self.query(key='demo-guide')['total'], 1)
+        self.assertEqual(self.query('verified', key='demo-guide')['items'], [])
+        self.now += 300
+        self.fetch.side_effect = OSError()
+        self.assertEqual(self.query(key='demo-guide')['items'], [])
+
+    def test_exact_filters_and_local_key(self):
+        self.assertEqual(self.query()['total'], 3)
+        self.assertEqual(self.query('verified')['total'], 2)
+        self.assertEqual(self.query(market='海外')['items'], [])
+        self.assertEqual(self.query(key='demo-call')['total'], 1)
+        self.assertEqual([c.args for c in self.fetch.call_args_list], [('manifest.json',), ('catalog-v1.json',)])
+
+    def test_independent_expiry_and_deadline(self):
+        self.rows[0].update(deadlineType='fixed', deadlineAt='2026-03-05T00:00:00Z')
+        self.publish('v2', self.rows)
+        self.now += 72 * 3600
+        self.assertEqual(self.query()['total'], 2)
+        row = self.query('history')['items'][0]
+        self.assertEqual((row['verification'], row['lifecycle']), ('pending', 'expired'))
+        self.now += 86400
+        self.assertEqual(self.query('history')['items'][0]['lifecycle'], 'ended')
+        self.now += 26 * 86400
+        self.assertEqual(self.query('verified')['total'], 0)
+        self.assertEqual(self.query()['total'], 2)
+
+    def test_revalidation_and_offline_cutoff(self):
+        self.query()
+        self.now += 299
+        self.assertEqual(self.query()['status'], 'cached')
+        self.assertEqual(self.fetch.call_count, 2)
+        self.now += 1
+        self.assertEqual(self.query()['status'], 'refreshed')
+        self.assertEqual(self.fetch.call_count, 3)
+        self.fetch.side_effect = OSError()
+        self.now += 3599
+        offline = self.query()
+        self.assertEqual((offline['status'], offline['total']), ('offline', 2))
+        with self.assertRaises(OSError):
+            self.query('history')
+        self.now += 1
+        with self.assertRaises(OSError):
+            self.query()
+
+    def test_offline_never_extends_deadline(self):
+        self.rows[0].update(deadlineType='fixed', deadlineAt='2026-03-01T00:05:00Z')
+        self.publish('v1', self.rows)
+        self.query()
+        self.now += 300
+        self.fetch.side_effect = OSError()
+        self.assertEqual(self.query(key='demo-call')['items'], [])
+
+    def test_withdrawals_survive_restarts_and_stale_responses(self):
+        self.query()
+        self.now += 300
+        self.publish('v2', self.rows[1:], ['demo-call'])
+        self.assertEqual(self.query(key='demo-call')['items'], [])
+        self.assertEqual(self.query('history')['items'], [{'id':'demo-call', 'lifecycle':'withdrawn'}])
+        self.assertEqual(self.query('history', kind='channel')['items'], [])
+        self.assertEqual(self.query('history', key='demo-call')['total'], 1)
+        self.assertEqual(self.query('history', key='demo-guide')['total'], 0)
+        self.now += 300
+        self.publish('v1', self.rows)
+        with self.assertRaises(ValueError):
+            self.query()
+        self.fetch.side_effect = OSError()
+        self.assertEqual(self.query(key='demo-call')['items'], [])
+
+    def test_gone_invalidates_even_if_server_later_unreachable(self):
+        self.query()
+        self.now += 300
+        self.fetch.side_effect = reader.RadarHTTPError()
+        with self.assertRaises(reader.RadarHTTPError):
+            self.query()
+        self.fetch.side_effect = OSError()
+        with self.assertRaises(OSError):
+            self.query()
+
+    def test_parallel_refresh_is_coalesced(self):
+        from concurrent.futures import ThreadPoolExecutor
+        with ThreadPoolExecutor(5) as pool:
+            results = list(pool.map(lambda _: self.query(), range(10)))
+        self.assertTrue(all(result['total'] == 3 for result in results))
+        self.assertEqual(self.fetch.call_count, 2)
+
+    def test_invalid_snapshots_and_file_paths(self):
+        for changes in (dict(file='../demo.json'), dict(sha256='a'*64), dict(itemCount=99),
+                        dict(formatVersion=True), dict(extra='unexpected')):
+            with self.subTest(changes=changes):
+                self.publish('v1', self.rows)
+                m = json.loads(self.files['manifest.json'])
+                self.files['manifest.json'] = json.dumps(dict(m, **changes)).encode()
+                with self.assertRaises(ValueError):
+                    self.query()
+        self.files['manifest.json'] = b'{"a":1,"a":2}'
+        with self.assertRaises(ValueError):
+            self.query()
+        for bad in (dict(id='abc'), dict(sources=[]), dict(extra=1), dict(reviewAt=None),
+                    dict(deadlineType='fixed'), dict(lifecycle='withdrawn')):
+            with self.subTest(bad=bad):
+                self.publish('v1', [dict(self.rows[0], **bad)])
+                with self.assertRaises(ValueError):
+                    self.query()
+
+    def test_changed_data_cannot_reuse_version(self):
+        self.query()
+        self.now += 300
+        self.publish('v1', [])
+        with self.assertRaises(ValueError):
+            self.query()
+
+    @patch.object(reader.http.client, 'HTTPSConnection')
+    def test_fixed_https_only(self, connection):
+        response = connection.return_value.getresponse.return_value
+        response.status, response.length = 200, 2
+        response.read.return_value = b'{}'
+        self.assertEqual(reader.catalog_get('manifest.json'), b'{}')
+        connection.assert_called_once_with('pegeai.com', 443, timeout=6)
+        connection.return_value.request.assert_called_once_with('GET', '/catalog/manifest.json')
+        response.status = 302
+        with self.assertRaises(OSError):
+            reader.catalog_get('manifest.json')
+        response.status = 410
+        with self.assertRaises(reader.RadarHTTPError):
+            reader.catalog_get('manifest.json')
+
+    def test_catalog_failure_does_not_fall_back(self):
+        from io import StringIO
+        with patch.object(sys, 'argv', ['reader', '--catalog']), patch.object(
+                reader, 'catalog_query', side_effect=ValueError()), patch.object(reader, 'pages') as pages, \
+                patch.object(sys, 'stdout', StringIO()) as out, patch.object(sys, 'stderr', StringIO()):
+            self.assertEqual(reader.main(), 4)
+            self.assertEqual(out.getvalue(), '')
+            pages.assert_not_called()
+
+
 class SkillZipTests(unittest.TestCase):
     """Standalone Skill ZIP packaging: whitelist, contents and failure paths.
 
