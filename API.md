@@ -31,6 +31,17 @@ The CLI requests 50 records per page, reads up to 2,000,000 bytes per response a
 
 渠道地区不代表本人资格。收录时间与原文发布时间不同。截止时间为空表示未知。请复核原文，快照可能已过时。空数组表示没有可返回的条目，接口错误单独处理。
 
+## 运行环境与调用路径 · Runtime and invocation paths
+
+- 版本 Versions：Read contract v1.0 适用于 v0.1.0 及当前 main。协议本身自 v0.1.0 起未变更；变更历史见仓库提交记录。Read contract v1.0 applies to v0.1.0 and current main. The protocol itself is unchanged since v0.1.0.
+- 覆盖范围 Scope：v1 只覆盖**已核验动态商机**——客户端按 state 已核验与 validUntil 过滤，已过有效期或未核验的条目不返回。全量目录能力（完整历史、归档条目、未核验状态）尚未发布，`/api/v1/opportunities` 当前不提供。Scope: v1 covers **verified active opportunities only** — the client filters by state 已核验 and validUntil, so expired or unverified entries are never returned. Full-catalog capabilities (complete history, archived entries, unverified states) are unreleased and not offered by `/api/v1/opportunities` at this time.
+- 依赖 Dependencies：客户端仅需 Python 3.9+ 与标准库。无第三方依赖，无系统特定调用。The client needs Python 3.9+ and the standard library only. No third-party packages, no platform-specific calls.
+- 调用路径 Paths：从仓库根目录调用 `skills/radar-reader/scripts/radar_client.py`；从技能目录（宿主内）调用 `scripts/radar_client.py`。两种路径参数相同，输出相同。From a repository root call `skills/radar-reader/scripts/radar_client.py`; from a skill directory inside a host call `scripts/radar_client.py`. Arguments and output are identical either way.
+- 受限环境 Restricted environments：`--online` 需要能直连 https://pegeai.com（443 端口，TLS 证书校验）。宿主禁网或仅允许白名单域名时，`--online` 会失败，此时使用 `--snapshot` 或本机模式。本机模式需要 127.0.0.1:8736 可达。无 Python 的环境只能通过网站查询。`--online` needs direct access to https://pegeai.com (port 443, TLS verification). In hosts with restricted network egress it will fail; use `--snapshot` or local mode instead. Local mode requires 127.0.0.1:8736 to be reachable. Without Python, the website is the only entry.
+- 超时 Timeout：每次请求超时 6 秒；在线模式最多读取 10 页。超时或分页异常都会作为错误抛出，不会返回部分结果。Each request times out after 6 seconds; online mode reads at most 10 pages. Timeouts and pagination anomalies raise errors instead of returning partial results.
+- 退出码 Exit codes：在线模式网络错误退出码 3，协议错误退出码 4，消息写往标准错误，标准输出保持为空。本机与快照模式遇到错误时以异常终止进程。In online mode, network errors exit with code 3 and protocol errors with code 4, printing to stderr and leaving stdout empty. In local and snapshot modes, failures terminate the process with an exception.
+- 压缩 Compression：Python `http.client` 默认发送 `Accept-Encoding: identity`，客户端不主动请求压缩，也不会自动解压 gzip 响应体。服务端应返回未压缩响应体；若服务端仍返回 gzip，客户端会因主体非 JSON 而报协议错误。Python `http.client` sends `Accept-Encoding: identity` by default; the client does not request compression and does not decompress a gzip body. Servers should return an uncompressed response; a gzip body would fail JSON parsing and surface as a protocol error.
+
 ## 查询来源 / Query sources
 
 `--online` selects the official HTTPS read-only endpoint
