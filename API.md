@@ -34,7 +34,7 @@ The CLI requests 50 records per page, reads up to 2,000,000 bytes per response a
 ## 运行环境与调用路径 · Runtime and invocation paths
 
 - 版本 Versions：Read contract v1.0 适用于 v0.1.0 及当前 main。协议本身自 v0.1.0 起未变更；变更历史见仓库提交记录。Read contract v1.0 applies to v0.1.0 and current main. The protocol itself is unchanged since v0.1.0.
-- 覆盖范围 Scope：v1 只覆盖**已核验动态商机**——客户端按 state 已核验与 validUntil 过滤，已过有效期或未核验的条目不返回。全量目录能力（完整历史、归档条目、未核验状态）尚未发布，`/api/v1/opportunities` 当前不提供。Scope: v1 covers **verified active opportunities only** — the client filters by state 已核验 and validUntil, so expired or unverified entries are never returned. Full-catalog capabilities (complete history, archived entries, unverified states) are unreleased and not offered by `/api/v1/opportunities` at this time.
+- 覆盖范围 Scope：v1 只覆盖**已核验动态商机**——客户端按 state 已核验与 validUntil 过滤，已过有效期或未核验的条目不返回。另用 `--catalog` 查看公开的长期方向和历史。Scope: v1 covers **verified active opportunities only** — the client filters by state 已核验 and validUntil, so expired or unverified entries are never returned. Use `--catalog` for long-term directions and available history.
 - 依赖 Dependencies：客户端仅需 Python 3.9+ 与标准库。无第三方依赖，无系统特定调用。The client needs Python 3.9+ and the standard library only. No third-party packages, no platform-specific calls.
 - 调用路径 Paths：从仓库根目录调用 `skills/radar-reader/scripts/radar_client.py`；从技能目录（宿主内）调用 `scripts/radar_client.py`。两种路径参数相同，输出相同。From a repository root call `skills/radar-reader/scripts/radar_client.py`; from a skill directory inside a host call `scripts/radar_client.py`. Arguments and output are identical either way.
 - 受限环境 Restricted environments：`--online` 需要能直连 https://pegeai.com（443 端口，TLS 证书校验）。宿主禁网或仅允许白名单域名时，`--online` 会失败，此时使用 `--snapshot` 或本机模式。本机模式需要 127.0.0.1:8736 可达。无 Python 的环境只能通过网站查询。`--online` needs direct access to https://pegeai.com (port 443, TLS verification). In hosts with restricted network egress it will fail; use `--snapshot` or local mode instead. Local mode requires 127.0.0.1:8736 to be reachable. Without Python, the website is the only entry.
@@ -45,7 +45,7 @@ The CLI requests 50 records per page, reads up to 2,000,000 bytes per response a
 ## 查询来源 / Query sources
 
 `--online` selects the official HTTPS read-only endpoint
-`https://pegeai.com/api/v1/opportunities`. Without it or `--snapshot`,
+`https://pegeai.com/api/v1/opportunities`. Without any explicit source flag,
 the client uses the local loopback endpoint. `--snapshot PATH` reads
 authorized UTF-8 JSONL. Online and snapshot modes are mutually exclusive.
 
@@ -70,3 +70,24 @@ Filters run locally. Use `--view verified` for current verified entries and
 offline status. Existing v1 clients continue to use `--online`.
 
 - [Public catalog manifest](https://pegeai.com/catalog/manifest.json)
+
+### 目录查询示例 · Catalog queries
+
+从仓库根执行。下列扩展选项以安装版本的 `--help` 为准。Run from the repository root. Consult your installed version's `--help` for supported flags.
+
+```sh
+python3 -B skills/radar-reader/scripts/radar_client.py --catalog --query "模板" --market 海外 --limit 5 --offset 0
+python3 -B skills/radar-reader/scripts/radar_client.py --catalog --kind incentive --view verified --ending-within 7 --refresh
+```
+
+| 参数 | 规则 | Behavior |
+|---|---|---|
+| --query | 在标题、摘要、分类、市场、地区、准入和中文性质中匹配全部空白分隔词，最多 200 字符 | Local AND search, normalized Unicode and case. |
+| --kind | 渠道机制、平台激励、买方需求、规则变化、未知 | channel, incentive, demand, rule_change, unknown. |
+| --limit / --offset | 每页 1–100 项，起始偏移量为 0。省略 limit 时返回全部匹配项 | Page after filtering. Keep filters and version unchanged between pages. |
+| --ending-within | 1–365 天，仅当前视图与已核验视图。按截止时刻升序，只含未来明确截止 | Future fixed deadlines within N × 24 hours, soonest first. |
+| --refresh | 忽略五分钟本机新鲜期，重验证清单。失败即报错 | Force a manifest check. No stale fallback. |
+
+`total` 是筛选后总数，`shown` 为本页数量，`nextOffset` 为空时已结束。普通条目按首次收录时间倒序、同时间按 ID 升序。目录字段 `publishedAt`、本机最近确认 `confirmedAt` 和查询 `queriedAt` 均不能替代逐条核验时间 `verifiedAt`。已知路由有 `detailUrl`。撤回只保留 ID 和状态。离线状态 `offline` 仅允许使用上次确认一小时内且仍有效的已核验项。查询历史或主动刷新时不使用离线结果。目录筛选条件不会发给服务器。
+
+Catalog responses include `total`, `shown` and `nextOffset` (null at the end). Default order is newest first by first discovery, then ascending ID. Publication, last cache confirmation and query timestamps are distinct from each item's verification date. A known route provides a first-party `detailUrl`. Withdrawal markers retain only ID and state. Offline results use only still-verified active items confirmed less than an hour ago. History and explicit refresh require availability. Catalog filters stay local.

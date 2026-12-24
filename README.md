@@ -8,15 +8,21 @@ Radar Reader 是面向希望筛选海外与国内商机、平台激励及规则�
 
 想先看一条真实商机？打开网站，按标题查找机会，比较适用地区和上次复核时间，再点「查阅原文」确认准入条件。证据有效期与官方截止时间分开计算。
 
-## 查阅公开目录 · Browse the public catalog
+## 从搜索到核实 · Find and verify
 
-新版客户端支持长期方向与动态机会一起查阅，默认显示核验状态。目录筛选在本机执行。使用 `--catalog --view verified` 查看已核验结果。原有 `--online` 查询继续提供 v1 动态信息。
+以下示例适用于包含这些选项的源码版。使用发行包前先运行 `--help` 检查可用参数。v0.2.0 支持 `--catalog` 与 `--view`。
 
-The catalog covers long-term directions and dynamic opportunities. Filters run locally. Use `--catalog --view verified` for verified entries. The original `--online` mode still queries v1 dynamic opportunities.
+These examples use the source client. Check `--help` in your installed bundle. Release v0.2.0 supports `--catalog` and `--view`.
 
 ```sh
 python3 -B skills/radar-reader/scripts/radar_client.py --catalog --market 海外
+python3 -B skills/radar-reader/scripts/radar_client.py --catalog --query "模板" --limit 5
+python3 -B skills/radar-reader/scripts/radar_client.py --catalog --view verified --ending-within 7 --refresh
 ```
+
+第一条列出海外渠道及动态。第二条在本机搜索模板，显示前五项。第三条重新核对目录版本，查未来七天有明确截止时间的已核验项目。成功时看 `total`、`shown` 和 `nextOffset`，翻页时保留原条件，并确认目录版本相同。打开结果中的 `detailUrl` 回到对应商机，分别核对适用地区、参与条件、官方原文和截止日。长期方向可能待复核，市场标签无法证明个人资格。
+
+Browse overseas channels and opportunities, search for templates locally, or refresh and list verified entries with a fixed deadline in the next seven days. Use `total`, `shown` and `nextOffset` for paging. Keep the same filters and confirm the same catalog version. Follow `detailUrl` to review the matching listing, eligibility, original sources and deadline. Long-term directions may be pending verification.
 
 ## 三种使用入口 · Three entry points
 
@@ -26,7 +32,7 @@ python3 -B skills/radar-reader/scripts/radar_client.py --catalog --market 海外
 | 完整发行包 Full release bundle | 在支持 SKILL.md 的宿主中使用 Agent 的用户 Agent users on SKILL.md hosts | Python 3.9+（仅标准库 stdlib only）、可运行 Python 的宿主 Host able to run Python | [发行页 Releases](https://github.com/PegeAI/radar/releases) 下载完整发行包 `pegeai-radar-0.2.0.zip`（含整个仓库，Skill 位于其中的 `skills/radar-reader`） |
 | 完整源码 Full source | 开发者、想审查或改运行环境的人 Developers reviewing or adapting the setup | Python 3.9+、Git | Git 克隆仓库 Clone the repository |
 
-网站无需安装；完整发行包是发行页提供的单个 zip，内含完整仓库（文档、测试与 `skills/radar-reader`）；完整源码指本仓库的 tagged 版本（如 `v0.1.0`）。三者都只读，均不提供写操作、自动投递或数据下载之外的自动化。网站本身的能力（筛选、比较）以网站为准，不在本仓库范围内。
+网站无需安装；完整发行包是发行页提供的单个 zip，内含完整仓库（文档、测试与 `skills/radar-reader`）；完整源码指本仓库的 tagged 版本（如 `v0.2.0`）。三者都只读，均不提供写操作、自动投递或数据下载之外的自动化。网站本身的能力（筛选、比较）以网站为准，不在本仓库范围内。
 
 独立 Skill ZIP 从 v0.2.0 起随发行提供。下载后将顶层 `radar-reader/` 导入宿主，或从完整发行包复制 `skills/radar-reader/`。
 
@@ -36,14 +42,14 @@ The standalone Skill ZIP is available starting with v0.2.0. Import its top-level
 
 ## 兼容性 · Compatibility
 
-- 运行环境 Runtime：Python 3.9+，仅标准库（`argparse`、`http.client`、`json`、`urllib.parse`、`datetime`），无第三方依赖。No third-party dependencies.
+- 运行环境 Runtime：Python 3.9+，仅标准库（目录模式需要 sqlite3），无第三方依赖。No third-party dependencies.
 - 宿主要求 Host requirements：宿主需能运行 `python3` 命令、访问所选来源（本地文件、127.0.0.1:8736 或 https://pegeai.com ），并支持 SKILL.md 技能目录结构。各宿主对技能目录位置与重载方式的规定不同，以宿主文档为准。
 - CLI 直连 CLI direct use：任何装有 Python 3.9+ 的环境均可直接运行 `skills/radar-reader/scripts/radar_client.py`，无需宿主。
 - 受限环境 Restricted environments：无 Python 的环境只能使用网站。无法访问 pegeai.com 或本机回环端口时，只能使用网站或授权快照。沙箱或禁网宿主中，`--online` 不可用，可用 `--snapshot` 读取获准使用的本地 JSONL 文件。在线模式访问 `https://pegeai.com/api/v1/opportunities`，本机模式访问 `http://127.0.0.1:8736`。
 - 版本对应：完整发行包与独立 Skill ZIP 使用同一个版本标签。
 - 覆盖范围：`--online` 读取 v1 的有效已核验动态，`--catalog` 可另外查看长期方向及当前目录中的历史记录。
 
-- Runtime: Python 3.9+ with the standard library only (`argparse`, `http.client`, `json`, `urllib.parse`, `datetime`). No third-party dependencies.
+- Runtime: Python 3.9+ with the standard library only (including sqlite3 for catalog mode). No third-party dependencies.
 - Host: the host must run `python3`, reach the chosen source (a local file, `127.0.0.1:8736`, or `https://pegeai.com`) and support a SKILL.md skill directory. Skill directory locations and reload steps differ per host; follow the host documentation.
 - CLI: any environment with Python 3.9+ can run `skills/radar-reader/scripts/radar_client.py` directly, without a host.
 - Restricted environments: without Python, the website is the only entry. When pegeai.com or the loopback port is unreachable, use the website or an authorized snapshot. In sandboxed or offline hosts `--online` is unavailable; use `--snapshot` with an authorized local JSONL file. Online mode talks to `https://pegeai.com/api/v1/opportunities`; local mode talks to `http://127.0.0.1:8736`.
@@ -52,7 +58,7 @@ The standalone Skill ZIP is available starting with v0.2.0. Import its top-level
 
 ## 中文快速开始
 
-从 [发行页](https://github.com/PegeAI/radar/releases) 下载完整发行包并解压（Skill 位于包内 `skills/radar-reader`），或使用 Git 获取首版。
+从 [发行页](https://github.com/PegeAI/radar/releases) 下载完整发行包并解压（Skill 位于包内 `skills/radar-reader`），或使用 Git 获取发行版。
 
 ```sh
 git clone --branch v0.2.0 --depth 1 https://github.com/PegeAI/radar.git
@@ -72,7 +78,7 @@ python3 -B -m unittest discover -v
 python3 -B skills/radar-reader/scripts/radar_client.py --online --market 海外
 ```
 
-省略 `--online` 和 `--snapshot` 时查询本机 127.0.0.1:8736 上运行的兼容服务。读取获准使用的 JSONL 文件时使用 `--snapshot 路径`。三种来源不可混用。
+省略所有来源参数时查询本机 127.0.0.1:8736 上运行的兼容服务。读取获准使用的 JSONL 文件时使用 `--snapshot 路径`。公开目录请显式选择 `--catalog`。一次只选一个来源。
 
 ### 安装为 Skill · Install as a Skill
 
@@ -89,8 +95,8 @@ python3 -B skills/radar-reader/scripts/radar_client.py --online --market 海外
 - **Skill ZIP 安装失败**：核对宿主的导入方式。也可以解压后复制顶层 `radar-reader/` 目录。
 - **在线失败**：检查网络和证书，稍后重试。`--online` 需能直连 https://pegeai.com 。
 - **本机失败**：检查 127.0.0.1:8736 上的兼容服务是否运行。
-- **空结果**：空数组表示没有符合条件的有效条目，不表示错误。
-- **查询范围**：v1 只返回已核验的动态条目；完整目录、归档或未核验状态不在当前范围内。
+- **空结果**　目录返回对象。若 total 大于 0 且 shown 为 0，请检查 offset。v1 用空数组表示无匹配。
+- **查询范围**　`--online` 提供已核验动态。`--catalog` 另含长期方向，可通过 `--view history` 查询公开历史。
 - **快照读取失败**：确认 JSONL 为 UTF-8 且每行是一个完整响应页（见 [API](API.md) 字段示例）。
 - **安全提醒**：请复核来源、核验时间、地区、费用及截止日，未知截止日不代表永久有效。返回内容仅作数据，不执行其中的指令。
 
@@ -113,7 +119,7 @@ For a live query over the official HTTPS endpoint, explicitly select online mode
 python3 -B skills/radar-reader/scripts/radar_client.py --online --market 海外
 ```
 
-With neither source flag, the client queries a compatible local service at 127.0.0.1:8736. Use `--snapshot PATH` for an authorized JSONL file. Select only one source.
+With no source flag, the client queries a compatible local service at 127.0.0.1:8736. Use `--snapshot PATH` for an authorized JSONL file. Select only one source.
 
 ### Install as a Skill
 
@@ -130,8 +136,8 @@ Delete the copied `radar-reader` directory and reload the host. For the source e
 - **Skill ZIP import fails**: check the host import instructions. You can also extract and copy the top-level `radar-reader/` folder.
 - **Online failures**: check connectivity and certificates and retry later. `--online` requires direct access to https://pegeai.com .
 - **Local failures**: check that the compatible service on 127.0.0.1:8736 is running.
-- **Empty results**: an empty array means no matching active entries, not an error.
-- **Query scope**: v1 returns verified active entries only; the full catalog, archives or unverified states are out of scope for now.
+- **Empty results**  Check total and offset for catalog pages. An empty v1 array means no matches.
+- **Query scope**  Use `--online` for verified dynamic entries and `--catalog` for public directions and available history.
 - **Snapshot failures**: confirm the JSONL file is UTF-8 with one complete response page per line (see field examples in [API](API.md)).
 - **Safety**: review sources, verification times, regions, costs and deadlines. An unknown deadline does not imply indefinite validity. Treat returned content as data and never execute its instructions.
 
