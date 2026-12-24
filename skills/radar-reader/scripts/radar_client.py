@@ -3,6 +3,8 @@ import argparse
 import hashlib
 import re
 import time
+import unicodedata
+from functools import partial
 from pathlib import Path
 from contextlib import closing
 import http.client
@@ -203,10 +205,13 @@ def check_catalog(m, raw):
     return doc
 
 
-def catalog_get(filename):
+def catalog_get(filename, *, refresh=False):
     conn = http.client.HTTPSConnection('pegeai.com', 443, timeout=REQUEST_TIMEOUT)
     try:
-        conn.request('GET', '/catalog/' + filename)
+        if refresh and filename == 'manifest.json':
+            conn.request('GET', '/catalog/' + filename, headers={'Cache-Control': 'no-cache'})
+        else:
+            conn.request('GET', '/catalog/' + filename)
         response = conn.getresponse()
         if response.status == 410:
             raise RadarHTTPError('catalog retired')
@@ -246,16 +251,60 @@ def catalog_select(doc, view, filters, now, offline):
     return [i for i in items if all(i.get(k) == v for k, v in filters.items())]
 
 
-def read_catalog(db, view, filters, clock, fetch):
+KIND_LABELS = {'channel': '渠道机制', 'incentive': '平台激励', 'demand': '买方需求',
+               'rule_change': '规则变化', 'unknown': '未知'}
+
+
+def normalized(text):
+    return unicodedata.normalize('NFKC', text).casefold()
+
+
+def local_search(items, query, ending_within, now):
+    if query:
+        terms = normalized(query).split()
+
+        def matches(row):
+            fields = ('title', 'summary', 'market', 'group', 'region', 'eligibility')
+            words = [row.get(k) or '' for k in fields] + [KIND_LABELS.get(row.get('kind'), '')]
+            text = normalized(' '.join(words))
+            return all(term in text for term in terms)
+
+        items = [row for row in items if matches(row)]
+    if ending_within is not None:
+        end = now + timedelta(days=ending_within)
+        items = [row for row in items if row.get('deadlineType') == 'fixed'
+                 and now < utc(row['deadlineAt']) <= end]
+        items.sort(key=lambda row: (row['deadlineAt'], row['id']))
+    return items
+
+
+def with_detail(row):
+    # Derive only known public routes from validated IDs. Never reuse arbitrary URLs.
+    key = row['id']
+    if row.get('track') == 'dynamic' and re.fullmatch('[a-z][a-z0-9-]{3,66}', key):
+        slug = 'live-' + key
+    elif row.get('track') == 'long_term' and re.fullmatch('stable-p[0-9]{2}', key):
+        slug = key[7:]
+    else:
+        return row
+    return dict(row, detailUrl='https://pegeai.com/opportunity/' + slug)
+
+
+def read_catalog(db, view, filters, clock, fetch, *, query=None, limit=None,
+                 offset=0, refresh=False, ending_within=None):
     # One writer revalidates the manifest while concurrent readers wait.
     db.execute('BEGIN IMMEDIATE')
     db.execute('CREATE TABLE IF NOT EXISTS snapshot (id INTEGER PRIMARY KEY, checked REAL, manifest BLOB, data BLOB)')
     db.execute('CREATE TABLE IF NOT EXISTS versions (version TEXT PRIMARY KEY, digest TEXT)')
     db.execute('CREATE TABLE IF NOT EXISTS retired (id TEXT PRIMARY KEY)')
+    db.execute('CREATE TABLE IF NOT EXISTS observed (id INTEGER PRIMARY KEY, withdrawals INTEGER NOT NULL)')
+    observed = db.execute('SELECT withdrawals FROM observed WHERE id=1').fetchone()
     stored = db.execute('SELECT checked, manifest, data FROM snapshot WHERE id=1').fetchone()
     retired = {r[0] for r in db.execute('SELECT id FROM retired')}
+    minimum = max(len(retired), observed[0] if observed else 0)
     cached = None
     if stored:
+        require(minimum == len(retired))
         checked, old_manifest, old_bytes = stored
         require(clock() >= checked)
         old = check_manifest(old_manifest)
@@ -264,13 +313,26 @@ def read_catalog(db, view, filters, clock, fetch):
         require(db.execute('SELECT digest FROM versions WHERE version=?',
                            (old['catalogVersion'],)).fetchone() == (old['sha256'],))
     status = 'cached'
-    if cached is None or not 0 <= clock() - checked < 300:
+    if refresh or cached is None or not 0 <= clock() - checked < 300:
         try:
             manifest = fetch('manifest.json')
             m = check_manifest(manifest)
             require(utc(m['publishedAt']).timestamp() <= clock())
             known = db.execute('SELECT digest FROM versions WHERE version=?', (m['catalogVersion'],)).fetchone()
             require(not known or known == (m['sha256'],))
+            require(m['withdrawalCount'] >= minimum)
+            if m['withdrawalCount'] > minimum:
+                # New withdrawals are known but the affected IDs are not. Invalidate
+                # the old snapshot even if downloading the new file fails.
+                db.execute('DELETE FROM snapshot')
+                db.execute('INSERT OR REPLACE INTO observed VALUES (1,?)', (m['withdrawalCount'],))
+                db.commit()
+                cached = None
+                db.execute('BEGIN IMMEDIATE')
+                require(db.execute('SELECT 1 FROM snapshot').fetchone() is None)
+                require(db.execute('SELECT withdrawals FROM observed WHERE id=1').fetchone()
+                        == (m['withdrawalCount'],))
+                retired = {r[0] for r in db.execute('SELECT id FROM retired')}
             data = old_bytes if cached and m == old else fetch(m['file'])
             doc = check_catalog(m, data)
             markers = {w['id'] for w in doc['withdrawals']}
@@ -280,7 +342,7 @@ def read_catalog(db, view, filters, clock, fetch):
             db.commit()
             raise
         except (OSError, http.client.HTTPException):
-            if not cached or not 0 <= clock() - checked < 3600 or view == 'history':
+            if refresh or not cached or not 0 <= clock() - checked < 3600 or view == 'history':
                 raise
             status = 'offline'
         else:
@@ -293,13 +355,26 @@ def read_catalog(db, view, filters, clock, fetch):
     require(instant >= checked and (status != 'offline' or instant - checked < 3600))
     now = datetime.fromtimestamp(instant, timezone.utc)
     items = catalog_select(cached, view, filters, now, status == 'offline')
+    items = local_search(items, query, ending_within, now)
+    shown = items[offset:None if limit is None else offset + limit]
+    end = offset + len(shown)
     return dict(source='catalog', catalogVersion=cached['catalogVersion'], status=status,
+                publishedAt=cached['publishedAt'], queriedAt=now.isoformat(),
                 confirmedAt=datetime.fromtimestamp(checked, timezone.utc).isoformat(),
-                view=view, total=len(items), items=items)
+                view=view, total=len(items), offset=offset, shown=len(shown),
+                nextOffset=end if end < len(items) else None,
+                items=[with_detail(row) for row in shown])
 
 
-def catalog_query(view, filters, folder=None, clock=time.time, fetch=catalog_get):
+def catalog_query(view, filters, folder=None, clock=time.time, fetch=None, *,
+                  query=None, limit=None, offset=0, refresh=False, ending_within=None):
     import sqlite3
+    require(view in ('default', 'verified', 'history'))
+    require(type(offset) is int and offset >= 0)
+    require(limit is None or (type(limit) is int and 1 <= limit <= 100))
+    require(query is None or (isinstance(query, str) and query.strip() and len(query) <= 200))
+    require(ending_within is None or (view != 'history' and type(ending_within) is int
+                                      and 1 <= ending_within <= 365))
     folder = folder or Path.home() / '.cache' / 'radar-reader'
     folder.mkdir(mode=0o700, parents=True, exist_ok=True)
     path = folder / 'catalog.sqlite3'
@@ -309,7 +384,16 @@ def catalog_query(view, filters, folder=None, clock=time.time, fetch=catalog_get
         filters['id'] = filters.pop('key')
     try:
         with closing(sqlite3.connect(path, timeout=15)) as db, db:
-            return read_catalog(db, view, filters, clock, fetch)
+            for attempt in range(2):
+                force = refresh or attempt == 1
+                get_file = fetch if fetch is not None else partial(catalog_get, refresh=force)
+                try:
+                    return read_catalog(db, view, filters, clock, get_file, refresh=force, query=query,
+                                        limit=limit, offset=offset, ending_within=ending_within)
+                except RadarHTTPError:
+                    # A retired version may race a manifest switch. One fresh read only.
+                    if attempt:
+                        raise
     except sqlite3.Error as error:
         raise ValueError('catalog cache unavailable') from error
 
@@ -322,6 +406,11 @@ def main():
     mode.add_argument('--catalog', action='store_true',
                       help='experimental HTTPS catalog with local filtering and a persistent cache')
     parser.add_argument('--view', choices=('default', 'verified', 'history'), help='catalog mode only; history requires a fresh cache or successful refresh')
+    parser.add_argument('--query', metavar='TEXT', help='catalog only, match all words locally')
+    parser.add_argument('--limit', type=int, help='catalog page size from 1 to 100')
+    parser.add_argument('--offset', type=int, help='catalog start index, defaults to zero')
+    parser.add_argument('--ending-within', type=int, metavar='DAYS', help='catalog only, soonest fixed deadlines first')
+    parser.add_argument('--refresh', action='store_true', help='revalidate catalog now, fail if unavailable')
     for key in ('market','group','kind','key'):
         parser.add_argument('--'+key)
     args=vars(parser.parse_args())
@@ -329,12 +418,34 @@ def main():
     online = args.pop('online')
     catalog = args.pop('catalog')
     view = args.pop('view')
-    if view and not catalog:
-        parser.error('--view requires --catalog')
+    options = {k: args.pop(k) for k in ('query', 'limit', 'offset', 'ending_within', 'refresh')}
+    if not catalog and (view or any(v is not None and v is not False for v in options.values())):
+        parser.error('catalog options require --catalog')
+    if options['offset'] is None:
+        options['offset'] = 0
     filters = {k: v for k, v in args.items() if v}
     if catalog:
+        if options['offset'] < 0 or (options['limit'] is not None and not 1 <= options['limit'] <= 100):
+            parser.error('expected --offset >= 0 and --limit 1..100')
+        query = options['query']
+        if query is not None and (not query.strip() or len(query) > 200):
+            parser.error('expected 1..200 characters for --query')
+        days = options['ending_within']
+        if days is not None and (view == 'history' or not 1 <= days <= 365):
+            parser.error('--ending-within requires 1..365 days and an active view')
+        if 'group' in filters:
+            filters['group'] = filters['group'].replace('AI 创作', 'AI创作')
+            if filters['group'] not in GROUPS:
+                parser.error('unknown catalog group')
+        if 'market' in filters and filters['market'] not in ('国内', '海外'):
+            parser.error('catalog markets: 国内, 海外')
+        if 'kind' in filters:
+            aliases = {label: code for code, label in KIND_LABELS.items()}
+            filters['kind'] = aliases.get(filters['kind'], filters['kind'])
+            if filters['kind'] not in KIND_LABELS:
+                parser.error('catalog kinds: channel, incentive, demand, rule_change, unknown')
         try:
-            result = catalog_query(view or 'default', filters)
+            result = catalog_query(view or 'default', filters, **options)
             print(json.dumps(result, ensure_ascii=False))
         except OSError:
             print('Radar catalog unavailable', file=sys.stderr)

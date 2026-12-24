@@ -247,6 +247,100 @@ class CatalogTests(unittest.TestCase):
     def query(self, view='default', **filters):
         return reader.catalog_query(view, filters, self.folder, lambda: self.now, self.fetch)
 
+    def local(self, **options):
+        return reader.catalog_query('default', {}, self.folder, lambda: self.now, self.fetch, **options)
+
+    def test_keywords_paging_and_first_party_links(self):
+        self.rows[0].update(title='ＤＥＭＯ 画笔', group='创意资产', market='海外')
+        self.rows[2].update(id='stable-p05', title='Demo 模板', market='海外')
+        self.publish('v2', self.rows)
+        result = self.local(query='demo 海外', limit=1)
+        self.assertEqual((result['total'], result['shown'], result['nextOffset']), (2, 1, 1))
+        self.assertEqual(result['items'][0]['detailUrl'], 'https://pegeai.com/opportunity/live-demo-call')
+        page2 = self.local(query='demo 海外', limit=1, offset=1)
+        self.assertEqual(page2['items'][0]['detailUrl'], 'https://pegeai.com/opportunity/p05')
+        self.assertIsNone(page2['nextOffset'])
+        self.assertEqual(self.local(query='画笔 创意资产')['total'], 1)
+        self.assertEqual(self.local(query='画笔 模板')['total'], 0)
+        self.assertEqual(self.local(offset=25)['shown'], 0)
+        self.assertEqual([c.args for c in self.fetch.call_args_list], [('manifest.json',), ('catalog-v2.json',)])
+        self.assertNotIn('detailUrl', reader.with_detail(dict(self.rows[0], id='../private')))
+        self.assertNotIn('detailUrl', reader.with_detail(dict(self.rows[1], id='unknown')))
+        self.assertEqual(result['publishedAt'], '2026-03-01T00:00:00Z')
+
+    def test_explicit_refresh_does_not_use_stale_cache(self):
+        self.query()
+        self.assertEqual(self.local(refresh=True)['status'], 'refreshed')
+        self.assertEqual(self.fetch.call_count, 3)
+        self.fetch.side_effect = OSError()
+        with self.assertRaises(OSError):
+            self.local(refresh=True)
+        self.assertEqual(self.query()['status'], 'cached')
+
+    def test_new_withdrawal_manifest_invalidates_old_snapshot_before_download(self):
+        self.query()
+        self.publish('v2', self.rows[1:], ['demo-call'])
+        changed = dict(self.files)
+        self.fetch.side_effect = [changed['manifest.json'], OSError()]
+        with self.assertRaises(OSError):
+            self.local(refresh=True)
+        self.fetch.side_effect = OSError()
+        with self.assertRaises(OSError):
+            self.query()
+        self.publish('v1', self.rows)
+        self.fetch.side_effect = self.files.__getitem__
+        with self.assertRaises(ValueError):
+            self.query()
+        self.fetch.side_effect = changed.__getitem__
+        self.assertEqual(self.query(key='demo-call')['total'], 0)
+        self.assertEqual(self.query('history')['items'], [dict(id='demo-call', lifecycle='withdrawn')])
+
+    def test_retired_file_refetches_manifest_once(self):
+        old = self.files['manifest.json']
+        self.publish('v2', self.rows[1:], ['demo-call'])
+        self.fetch.side_effect = [old, reader.RadarHTTPError(), self.files['manifest.json'],
+                                  self.files['catalog-v2.json']]
+        self.assertEqual(self.query()['catalogVersion'], 'v2')
+        self.assertEqual(self.fetch.call_count, 4)
+
+    def test_fixed_deadlines_use_exclusive_boundary(self):
+        self.rows[0].update(deadlineType='fixed', deadlineAt='2026-03-03T00:00:00Z')
+        self.rows[1].update(deadlineType='fixed', deadlineAt='2026-03-02T00:00:00Z')
+        self.publish('v2', self.rows)
+        self.assertEqual([r['id'] for r in self.local(ending_within=2)['items']], ['demo-guide', 'demo-call'])
+        self.now += 86400
+        self.assertEqual([r['id'] for r in self.local(ending_within=1)['items']], ['demo-call'])
+        self.now += 86400
+        self.assertEqual(self.local(ending_within=10)['items'], [])
+
+    def test_catalog_cli_local_flags_only(self):
+        from io import StringIO
+        for args in (['--online', '--query', 'demo'], ['--online', '--offset', '0'],
+                     ['--catalog', '--view', 'history', '--ending-within', '1'],
+                     ['--catalog', '--limit', '0'], ['--catalog', '--offset', '-1'],
+                     ['--catalog', '--kind', '全球商机'], ['--catalog', '--query', '  ']):
+            with self.subTest(args=args), patch.object(sys, 'argv', ['reader'] + args), \
+                    patch.object(sys, 'stderr', StringIO()), self.assertRaises(SystemExit) as exc:
+                reader.main()
+            self.assertEqual(exc.exception.code, 2)
+        with patch.object(sys, 'argv', ['reader', '--catalog', '--query', 'demo', '--kind', '平台激励',
+                                       '--group', 'AI 创作', '--limit', '3', '--refresh']), \
+                patch.object(reader, 'catalog_query', return_value={}) as query, \
+                patch.object(sys, 'stdout', StringIO()):
+            self.assertEqual(reader.main(), 0)
+        self.assertEqual(query.call_args.args[1], {'kind': 'incentive', 'group': 'AI创作'})
+        self.assertEqual(query.call_args.kwargs['query'], 'demo')
+        self.assertTrue(query.call_args.kwargs['refresh'])
+
+    @patch.object(reader.http.client, 'HTTPSConnection')
+    def test_forced_reads_revalidate_only_the_fixed_manifest(self, connection):
+        response = connection.return_value.getresponse.return_value
+        response.status, response.length = 200, 2
+        response.read.return_value = b'{}'
+        reader.catalog_get('manifest.json', refresh=True)
+        connection.return_value.request.assert_called_once_with(
+            'GET', '/catalog/manifest.json', headers={'Cache-Control': 'no-cache'})
+
     def test_reject_modified_cache_and_clock_regression(self):
         import sqlite3
         from contextlib import closing
