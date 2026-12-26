@@ -4,6 +4,8 @@
 
 # PegeAI Radar · 全球商机雷达
 
+[![PegeAI Radar](docs/assets/radar-hero.webp)](https://pegeai.com/)
+
 **让你的 AI 帮你发现、筛选和核实商业机会。**
 
 [🌐 在线体验](https://pegeai.com/) · [📦 下载 Skill](https://github.com/PegeAI/radar/releases/download/v0.2.0/radar-reader-v0.2.0.zip) · [完整发行包](https://github.com/PegeAI/radar/releases)
@@ -30,6 +32,15 @@ flowchart LR
 这不是自动赚钱工具，也不是 AI 新闻聚合器；不承诺收入，不代替你核查个人参与资格。
 本仓库实际开源的是 **Radar Reader：只读客户端、Skill 和合成样例**，不是网站服务端、采集系统或真实数据仓库。具体展示以网站与来源为准。
 
+## 看看真实案例
+
+![2026-12-26 Radar 真实商机面板](docs/assets/radar-cases.webp)
+
+以下为当日真实产品界面，不代表当前报名有效、个人已获资格或实际到账。
+
+- **值得进一步探索：** [抖音小站](https://pegeai.com/opportunity/live-douyin-doubridge-creator-portal) 提供互动作品创作入口；账号权限和收益细则仍需核查。
+- **识别不适合的机会：** [GIGAJAM](https://pegeai.com/opportunity/live-gigajam-four-year-end-2026) 的规则禁止 AI 开发；参考来源缺口也如实展示。及时排除不合适的机会，同样有价值。
+
 ## 三步上手
 
 ### 1. 直接体验
@@ -47,6 +58,12 @@ flowchart LR
 > 使用 $radar-reader，帮我找与独立开发或数字产品相关的国内外机会。结合我的技能、可投入时间和预算，列出准入限制、来源、成本、截止时间和一个可验证的下一步。不知道的项请标为未知。
 
 个人条件供 Agent 在本地判断，不代表 Reader 已核实你的资格或提供收益预测。请把规则风险、长期方向、实际开放机会和已过期记录区分开。
+
+## 把一条商机交给你的 AI
+
+![Radar Reader · Agent workflow](docs/assets/radar-agent.webp)
+
+在真实的 [Agent 页面](https://pegeai.com/#agent) 选择一条商机，复制自动生成的核验指令，粘贴到自己的兼容 AI 宿主。此处展示查询工作流，不是 AI 分析结果或报名回执。
 
 ## 实际支持什么？
 

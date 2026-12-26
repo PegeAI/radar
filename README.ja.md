@@ -4,6 +4,8 @@
 
 # PegeAI Radar · Global Opportunity Radar
 
+[![PegeAI Radar](docs/assets/radar-hero.webp)](https://pegeai.com/)
+
 **ビジネス機会を発見し、評価し、検証する作業を AI とともに。**
 
 [🌐 サイトを見る](https://pegeai.com/) · [📦 Skill をダウンロード v0.2.0](https://github.com/PegeAI/radar/releases/download/v0.2.0/radar-reader-v0.2.0.zip) · [完全版](https://github.com/PegeAI/radar/releases/download/v0.2.0/pegeai-radar-0.2.0.zip) · [MIT](LICENSE)
@@ -11,6 +13,15 @@
 ## Radar とは
 
 デジタル製品、プラットフォームの支援制度、実際の有償依頼、個人開発など、国内外の機会を探すためのツールです。情報源、確認状況、対象地域、費用、参加条件、締切を比較し、原典を確認して次の行動を決めます。不明な内容は不明のまま扱います。ニュース集約や自動収益化のサービスではなく、収益を保証しません。公開しているのは読み取り専用の Radar Reader、Skill、架空のサンプルであり、サイトのサーバー、収集システム、実データではありません。
+
+## 実際の利用例
+
+![2026-12-26 の Radar 実画面](docs/assets/radar-cases.webp)
+
+撮影時点の中国語 UI です。現在の応募可否や収益を証明するものではありません。
+
+- **調査を続ける：** [抖音のインタラクティブ作品ポータル](https://pegeai.com/opportunity/live-douyin-doubridge-creator-portal)。参加権限と報酬規則は要確認です。
+- **不適切なら見送る：** [GIGAJAM](https://pegeai.com/opportunity/live-gigajam-four-year-end-2026) は AI 開発を禁止する規則があり、原典の確認不足も表示されています。
 
 ## 3 ステップで始める
 
@@ -21,6 +32,12 @@
 > $radar-reader を使い、個人開発やデジタル製品に関する国内外の機会を探してください。私のスキル、時間、予算に合わせて、原典、参加条件、費用、締切、検証可能な次の行動を示し、不明点は不明としてください。
 
 個人の条件はエージェント内で評価します。Reader が参加資格を認定したり、収益を予測したりするわけではありません。募集中の機会、長期的な方向性、規則、リスク、期限切れの記録は区別してください。
+
+## 機会から AI への調査指示へ
+
+![Radar Reader · Agent workflow](docs/assets/radar-agent.webp)
+
+[Agent ページ](https://pegeai.com/#agent) で項目を選択し、生成された確認用プロンプトを自分の対応 AI にコピーします。実際の操作例であり、AI の回答や応募結果ではありません。
 
 ## CLI：リリース v0.2.0
 

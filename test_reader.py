@@ -525,6 +525,25 @@ class SkillZipTests(unittest.TestCase):
     def whitelist(self):
         return {key for key in self.check.SKILL_PACKAGE}
 
+    def test_reviewed_readme_images_are_exact_and_not_in_skill_zip(self):
+        root = self.synthetic_tree()
+        paths = self.check.DOC_IMAGE_SHA256
+        self.assertEqual(len(paths), 3)
+        self.assertTrue(set(paths).issubset(self.check.inventory(root)))
+        self.assertTrue(set(paths).isdisjoint(self.check.SKILL_PACKAGE))
+        for path, digest in paths.items():
+            self.assertEqual(hashlib.sha256((root / path).read_bytes()).hexdigest(), digest)
+        path = root / next(iter(paths))
+        path.write_bytes(path.read_bytes() + b'unreviewed')
+        with self.assertRaisesRegex(ValueError, 'Unreviewed documentation image'):
+            self.check.inventory(root)
+
+    def test_extra_documentation_image_is_not_in_allowlist(self):
+        root = self.synthetic_tree()
+        (root / 'docs/assets/extra.webp').write_bytes(b'RIFF0000WEBP')
+        with self.assertRaisesRegex(ValueError, 'Unexpected file or link'):
+            self.check.inventory(root)
+
     def test_build_skill_zip_contains_exactly_five_whitelisted_files(self):
         root = self.synthetic_tree()
         digest = self.check.build_skill_zip(self.destination, root)

@@ -4,6 +4,8 @@
 
 # PegeAI Radar · Global Opportunity Radar
 
+[![PegeAI Radar](docs/assets/radar-hero.webp)](https://pegeai.com/)
+
 **AI와 함께 비즈니스 기회를 발견하고 평가하며 검증하세요.**
 
 [🌐 웹사이트](https://pegeai.com/) · [📦 Skill 다운로드 v0.2.0](https://github.com/PegeAI/radar/releases/download/v0.2.0/radar-reader-v0.2.0.zip) · [전체 릴리스](https://github.com/PegeAI/radar/releases/download/v0.2.0/pegeai-radar-0.2.0.zip) · [MIT](LICENSE)
@@ -11,6 +13,15 @@
 ## Radar란?
 
 디지털 제품, 플랫폼 지원 프로그램, 실제 유료 의뢰, 독립 개발 등 여러 시장의 기회를 탐색합니다. 출처, 검증 상태, 지역, 비용, 자격, 마감일을 비교하고 원문을 확인한 후 다음 행동을 결정하세요. 확인되지 않은 항목은 미확인으로 남겨 둡니다. 뉴스 모음이나 자동 수익 창출 도구가 아니며 수익을 보장하지 않습니다. 이 저장소는 읽기 전용 Radar Reader, Skill, 가상 예시만 공개하며 서버, 수집 시스템, 실제 데이터는 포함하지 않습니다.
+
+## 실제 사용 사례
+
+![2026-12-26 Radar 실제 상세 화면](docs/assets/radar-cases.webp)
+
+촬영 당시 중국어 UI이며 현재 모집 여부나 수익을 증명하지 않습니다.
+
+- **더 알아보기:** [더우인 인터랙티브 창작 포털](https://pegeai.com/opportunity/live-douyin-doubridge-creator-portal)의 접근 자격과 수익 규칙은 추가로 확인해야 합니다.
+- **부적합하면 제외하기:** [GIGAJAM](https://pegeai.com/opportunity/live-gigajam-four-year-end-2026)은 AI 개발을 금지하는 규칙을 보여 주며, 출처 확인의 한계도 표시합니다.
 
 ## 세 단계로 시작하기
 
@@ -21,6 +32,12 @@
 > $radar-reader를 사용해 독립 개발이나 디지털 제품과 관련된 국내외 기회를 찾아 주세요. 제 기술, 시간, 예산을 고려하여 출처, 자격, 비용, 마감일과 검증 가능한 다음 행동을 제시하고 확인되지 않은 사항은 표시해 주세요.
 
 개인 조건은 에이전트가 로컬에서 평가합니다. Reader가 개인 자격이나 수익을 보장하지 않습니다. 현재 기회, 장기 방향, 규칙과 위험, 만료 기록을 구분하세요.
+
+## 기회에서 AI 조사 프롬프트로
+
+![Radar Reader · Agent workflow](docs/assets/radar-agent.webp)
+
+[Agent 페이지](https://pegeai.com/#agent)에서 항목을 선택하고 생성된 검증 프롬프트를 호환 AI 환경으로 복사하세요. 실제 사용 흐름이며 AI 답변이나 신청 완료를 나타내지 않습니다.
 
 ## CLI: 릴리스 v0.2.0
 
