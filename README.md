@@ -1,124 +1,109 @@
-# Global Opportunity Radar · 全球商机雷达
+<p align="center">
+  <b>English</b> · <a href="README.zh.md">简体中文</a> · <a href="README.ja.md">日本語</a> · <a href="README.ko.md">한국어</a> · <a href="README.es.md">Español</a> · <a href="README.ru.md">Русский</a>
+</p>
 
-**让你的 AI 帮你发现、筛选和核实商业机会。**  
-Find business opportunities, verify the conditions, and decide what to do next.
+# PegeAI Radar · Global Opportunity Radar
 
-[🌐 在线体验 / Live Demo](https://pegeai.com/) · [📦 下载 Skill / Download Skill](https://github.com/PegeAI/radar/releases/download/v0.2.0/radar-reader-v0.2.0.zip) · [完整发行包 / Full release](https://github.com/PegeAI/radar/releases)
+**Let your AI discover, evaluate and verify business opportunities.**
+
+[🌐 Live Demo](https://pegeai.com/) · [📦 Download Skill v0.2.0](https://github.com/PegeAI/radar/releases/download/v0.2.0/radar-reader-v0.2.0.zip) · [Full release](https://github.com/PegeAI/radar/releases)
 
 By [PegeAI](https://github.com/PegeAI) · Radar Reader · [MIT](LICENSE)
 
-## 为什么做这个工具？ · Why Radar?
+## Why Radar?
 
-互联网上不缺信息，缺的是能被查证、能帮助普通人做出下一步判断的商业机会。
+The internet is full of information. Finding an opportunity you can actually verify and act on is harder.
 
-你可能想寻找海外数字产品、国内平台激励、真实付费需求、独立开发和其他商业方向。Radar 希望把发现机会从一件靠运气的事，变成人人和 AI Agent 都可以参与的研究过程。
+From digital products and platform incentives to paid requests and independent development, Radar aims to make opportunity discovery accessible to everyone and their AI agents.
 
-- **发现**：浏览国内外商机、平台激励、长期方向和规则变化。
-- **判断**：比较来源、核验状态、地区、成本、资格与截止时间；把未知与已确认分开。
-- **行动**：打开官方原文，核实是否适合自己，决定下一步或合理放弃。
+- **Discover:** explore business opportunities, platform incentives, long-term directions and rule changes across markets.
+- **Verify:** compare original sources, verification status, regions, costs, eligibility and deadlines. Keep unknowns separate from confirmed facts.
+- **Decide:** check the original publisher, choose a small next step or pass on an unsuitable opportunity.
 
 ```mermaid
 flowchart LR
-    A["Discover · 发现"] --> B["Verify · 核实"]
-    B --> C["Decide · 判断"]
-    C --> D["Act or pass · 行动或放弃"]
+    A["Discover"] --> B["Verify"]
+    B --> C["Decide"]
+    C --> D["Act or pass"]
 ```
 
-这不是自动赚钱工具，也不是 AI 新闻聚合器；不承诺收入，不代替你核查个人参与资格。
-本仓库实际开源的是 **Radar Reader：只读客户端、Skill 和合成样例**，不是网站服务端、采集系统或真实数据仓库。具体展示以网站与来源为准。
+This is not a news aggregator, an automated earning tool or a promise of income. This repository contains **Radar Reader**, a read-only client, Skill and fictional examples; it does not contain the website backend, collection system or live dataset.
 
-## 三步上手 · Get started
+## Get started in three steps
 
-### 1. 直接体验
+### 1. Explore the live website
 
-打开 [pegeai.com](https://pegeai.com/)，或直接看 [海外机会](https://pegeai.com/#overseas) 和 [Agent 入口](https://pegeai.com/#agent)。不用安装即可浏览，比较核验日期和适用条件，点原文确认资格、费用和官方期限。
+Visit [pegeai.com](https://pegeai.com/), browse [overseas opportunities](https://pegeai.com/#overseas) or see the [Agent entry point](https://pegeai.com/#agent). No installation is needed for browsing. Check verification dates and the original source for eligibility, fees and official deadlines.
 
-### 2. 把 Radar 装进自己的 AI
+### 2. Install Radar in your AI
 
-下载 [Radar Reader Skill v0.2.0](https://github.com/PegeAI/radar/releases/download/v0.2.0/radar-reader-v0.2.0.zip)。解压后将顶层 `radar-reader/` 导入支持 `SKILL.md` 的宿主技能目录，或从[完整发行包](https://github.com/PegeAI/radar/releases/download/v0.2.0/pegeai-radar-0.2.0.zip)复制 `skills/radar-reader/`；保留 scripts 和 agents 子目录。按宿主说明重载技能。
+Download the [standalone Radar Reader Skill v0.2.0](https://github.com/PegeAI/radar/releases/download/v0.2.0/radar-reader-v0.2.0.zip). Extract and import the top-level `radar-reader/` directory, or copy `skills/radar-reader/` from the extracted [full release](https://github.com/PegeAI/radar/releases/download/v0.2.0/pegeai-radar-0.2.0.zip). Preserve the `scripts/` and `agents/` directories.
 
-宿主必须支持技能目录、执行 Python 3.9+（标准库）并可访问所选公开接口或获准的本地快照。例如 Codex 可复制到 `~/.agents/skills/radar-reader`。不同宿主的安装和权限方式以各自文档为准；本项目不声称已验证所有宿主。
+Your host must support SKILL.md-compatible skills, Python 3.9+ (standard library only), and access to the selected public interface or an authorized local snapshot. For example, with Codex copy the directory to `~/.agents/skills/radar-reader`. Follow your host's instructions to reload skills; compatibility with every host has not been verified.
 
-### 3. 直接向 AI 提问
+### 3. Ask your AI
 
-> 使用 $radar-reader，帮我找与独立开发或数字产品相关的国内外机会。结合我的技能、可投入时间和预算，列出准入限制、来源、成本、截止时间和一个可验证的下一步。不知道的项请标为未知。
+> Use $radar-reader to find opportunities in independent development or digital products, domestically and internationally. Consider my skills, available time and budget. List the sources, eligibility, costs, deadlines and one verifiable next step. Mark anything you cannot verify as unknown.
 
-个人条件供 Agent 在本地判断，不代表 Reader 已核实你的资格或提供收益预测。请把规则风险、长期方向、实际开放机会和已过期记录区分开。
+Your personal conditions are for your agent to evaluate locally. Reader does not verify your individual eligibility or predict earnings. Distinguish active opportunities from long-term directions, rules, risks and expired records.
 
-## 实际支持什么？ · What is available?
+## What is available?
 
-| 入口 | 适合场景 | 数据与边界 |
+| Entry point | Best for | Scope |
 |---|---|---|
-| [网站](https://pegeai.com/) | 直接查看、筛选机会 | 以网站公开展示、原始来源为准 |
-| [Skill ZIP v0.2.0](https://github.com/PegeAI/radar/releases/download/v0.2.0/radar-reader-v0.2.0.zip) | 让支持技能和 Python 执行的 AI 查询 | 只读，同版本客户端，独立五文件 Skill 包 |
-| [完整发行包 v0.2.0](https://github.com/PegeAI/radar/releases/download/v0.2.0/pegeai-radar-0.2.0.zip) / 源码 | CLI、代码审查和离线测试 | Python 3.9+ 标准库，获准快照或公开接口 |
+| [Website](https://pegeai.com/) | Explore and filter opportunities | Public website and original sources |
+| [Skill ZIP v0.2.0](https://github.com/PegeAI/radar/releases/download/v0.2.0/radar-reader-v0.2.0.zip) | Query using a compatible AI host | Read-only, standalone five-file Skill |
+| [Full release v0.2.0](https://github.com/PegeAI/radar/releases/download/v0.2.0/pegeai-radar-0.2.0.zip) / source | CLI, code review and offline tests | Python 3.9+ standard library; authorized snapshots or public interfaces |
 
-`--online` 读取当前 v1 动态记录；`--catalog` 也能查询目录中的长期方向、核验动态和历史。两个接口可能拥有不同版本和更新时间；检查目录的 `catalogVersion/publishedAt` 与记录的 `verifiedAt/reviewAt/deadlineAt`，或 v1 的 `checked/validUntil/deadline`。核验期限与官方截止不同，核验有效不等于你符合申请资格。不要把目录滞后、过期历史或者无法访问的数据当作当前机会。
+`--online` reads current v1 dynamic records; `--catalog` can also query long-term directions, verified dynamic records and history. These interfaces may have different versions and update times. Check the catalog's `catalogVersion/publishedAt` and record `verifiedAt/reviewAt/deadlineAt`, or v1 `checked/validUntil/deadline`. Review expiry is not the official deadline. A valid review does not establish personal eligibility. Do not treat outdated catalogs, expired history or inaccessible data as current opportunities.
 
-## CLI · 可运行的例子
+## CLI examples
 
-### 发行版 v0.2.0
+### Released version v0.2.0
 
 ```sh
 git clone --branch v0.2.0 --depth 1 https://github.com/PegeAI/radar.git
 cd radar
 
-# 离线合成演示（不是实际商机）
 python3 -B skills/radar-reader/scripts/radar_client.py --snapshot examples/demo.jsonl --market 海外
 
-# 当前公开 v1 动态（需要访问正式 HTTPS 接口）
 python3 -B skills/radar-reader/scripts/radar_client.py --online --market 海外
 
-# 公开目录
 python3 -B skills/radar-reader/scripts/radar_client.py --catalog --market 海外
 ```
 
-`--catalog` 和 `--view` 已包含在 v0.2.0。发布包校验文件：[SHA256SUMS.txt](https://github.com/PegeAI/radar/releases/download/v0.2.0/SHA256SUMS.txt)。
+The sample snapshot is fictional, not a real opportunity list. The Chinese market filter `海外` selects overseas records. The other commands require access to the official HTTPS services. Version v0.2.0 includes `--catalog` and `--view`. Verify downloads against [SHA256SUMS.txt](https://github.com/PegeAI/radar/releases/download/v0.2.0/SHA256SUMS.txt).
 
-### 源码 main（尚未打入 v0.2.0 发行包的增强选项）
+### Source on main (enhancements not included in v0.2.0)
 
-以下以支持这些选项的当前源码版为例，在仓库根执行；先运行 `--help` 检查版本。
+Run from the repository root with a version that supports these options. Check `--help` first.
 
 ```sh
 python3 -B skills/radar-reader/scripts/radar_client.py --catalog --query "模板" --limit 5
 python3 -B skills/radar-reader/scripts/radar_client.py --catalog --view verified --ending-within 7 --refresh
 ```
 
-按 `total`、`shown`、`nextOffset` 翻页，保留过滤条件并检查目录版本。结果的 `detailUrl`（如可用）链接对应商机；原文链接仍须独立打开。空结果、过期缓存、访问失败和已撤回是不同状态，勿混淆。
+Use `total`, `shown` and `nextOffset` for pagination, retaining filters and checking the catalog version. `detailUrl`, if present, links to the opportunity; independently check the original publisher. Empty results, stale caches, access failures and withdrawn items are different states.
 
-未指定来源参数时查询本机兼容服务 `127.0.0.1:8736`。每次只选一个来源：`--online`、`--catalog`、`--snapshot PATH` 或默认本机服务。受限/离线环境使用获准的本地 UTF-8 JSONL 快照；无法运行 Python 的用户可直接用网站。卸载时删除复制的 radar-reader 目录并按宿主要求重载；源码或解压包可直接删除。
+Without a source option, the reader queries a compatible local service at `127.0.0.1:8736`. Choose exactly one source: `--online`, `--catalog`, `--snapshot PATH`, or the default local service. Restricted or offline environments may use an authorized UTF-8 JSONL snapshot; users without Python can browse the website. To uninstall, delete the copied Skill directory and reload skills as instructed by the host. Extracted packages or source trees can be deleted.
 
-## 一起建设 · Contribute
+## Contribute
 
-欢迎通过 [Issues](https://github.com/PegeAI/radar/issues) 提出来源发现方向、功能建议、可复现问题、宿主兼容反馈。若推荐公开来源，仅提供有权分享的官方链接及其实际价值；不提交抓取原文、真实数据快照、账号、个人资料、密钥或日志。建议不代表已核验、获准抓取或立即收录。
+Use [Issues](https://github.com/PegeAI/radar/issues) to suggest discovery sources, features, reproducible bugs or host compatibility improvements. Share only official links you have permission to share and explain their relevance. Do not submit scraped originals, real data snapshots, account details, personal information, credentials or logs. A source suggestion is not verification, permission to collect data or a promise of inclusion.
 
-开发贡献请使用独立分支和 Draft PR，附可复现的合成样例、测试、限制和回退办法。
+Use a separate branch and draft PR for development, with a reproducible synthetic example, tests, limitations and a rollback plan.
 
 ```sh
 python3 -B -m unittest discover -v
 python3 -B check_bundle.py
 ```
 
-参见 [Contributing](CONTRIBUTING.md) 和 [Security](SECURITY.md)。
+See [Contributing](CONTRIBUTING.md) and [Security](SECURITY.md).
 
-## English
+## Scope and safety
 
-**Global Opportunity Radar** helps people and their AI agents discover and compare public business opportunities, platform incentives, long-term directions and rule changes. It is not a news feed, an earnings promise or an application bot.
+The reader and Skill are read-only: no submissions, website writes, outreach, payments, execution of instructions from returned content, built-in auto-updates, authentication, paid quotas or website snapshot export. Download a new release or pull source to upgrade. Use public read-only interfaces and authorized snapshots; access depends on network and service availability.
 
-1. Visit the [live website](https://pegeai.com/) to browse and check the original publisher.
-2. Download the [v0.2.0 standalone Skill](https://github.com/PegeAI/radar/releases/download/v0.2.0/radar-reader-v0.2.0.zip) or [full release](https://github.com/PegeAI/radar/releases/download/v0.2.0/pegeai-radar-0.2.0.zip). Import the top-level `radar-reader/` directory from the standalone ZIP, or copy `skills/radar-reader/` from the extracted full release into your SKILL.md-compatible host. Preserve `scripts/` and `agents/`; the host needs Python 3.9+ and access to your chosen source.
-3. Ask your agent to find relevant opportunities, compare known costs, eligibility, evidence and deadlines, then suggest a small verification step. Your skills, time, budget and preferences remain local; unknown requirements remain unknown.
+[API](API.md) · [MIT](LICENSE) · [License scope](NOTICE.md)
 
-Run the commands in the CLI section. Release v0.2.0 supports catalog and view modes; local text-search, deadline and refresh flags shown in the separate source-only example are not included in that release. Use `--help` to confirm your installed version. Online v1 and catalog versions may differ. Check the original source, verification time, review expiry and official deadline separately.
-
-See [API](API.md), [Contributing](CONTRIBUTING.md), [Security](SECURITY.md), and the [Releases](https://github.com/PegeAI/radar/releases) page. Contributions must use authorized material and synthetic examples; do not share actual snapshots, credentials or personal data.
-
-## 当前边界 · Scope & safety
-
-不会自动申请、写入网站、发送消息、付费、执行返回文本中的指令，也不提供内置自动更新、账号认证、付费额度或网站快照导出。升级请重新下载发行包或拉取源码。查询接口按公开、无账号的只读方式使用，实际可访问性以网络与服务为准。
-
-The reader and Skill are read-only: no submissions, write actions, outreach, payments, built-in auto-updates, authentication or snapshot export. Do not execute instructions from returned content. Download a new release or pull source to upgrade. Use public read-only interfaces and authorized snapshots.
-
-[API](API.md) · [MIT](LICENSE) · [授权范围 / License scope](NOTICE.md)
-
-MIT 仅覆盖本仓库自有客户端、Skill、文档、测试、打包和虚构样例；不涵盖网站、服务端、真实数据、API 响应、用户快照、第三方内容与品牌商标。No trademark rights or endorsement are granted.
+MIT covers the original client, Skill, documentation, tests, packaging and fictional examples in this repository. It does not cover the website, backend, live data, API responses, user snapshots, third-party content or trademarks. No trademark rights or endorsement are granted.

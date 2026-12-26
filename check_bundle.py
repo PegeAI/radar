@@ -9,7 +9,7 @@ import zipfile
 
 ROOT = Path(__file__).resolve().parent
 FILES = set("""
-LICENSE README.md API.md NOTICE.md CONTRIBUTING.md SECURITY.md .gitignore
+LICENSE README.md README.zh.md README.ja.md README.ko.md README.es.md README.ru.md API.md NOTICE.md CONTRIBUTING.md SECURITY.md .gitignore
 examples/demo.jsonl test_reader.py check_bundle.py ci/check.yml
 skills/radar-reader/scripts/radar_client.py skills/radar-reader/agents/openai.yaml
 skills/radar-reader/SKILL.md

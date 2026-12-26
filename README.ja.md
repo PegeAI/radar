@@ -1,0 +1,66 @@
+<p align="center">
+  <a href="README.md">English</a> · <a href="README.zh.md">简体中文</a> · <b>日本語</b> · <a href="README.ko.md">한국어</a> · <a href="README.es.md">Español</a> · <a href="README.ru.md">Русский</a>
+</p>
+
+# PegeAI Radar · Global Opportunity Radar
+
+**ビジネス機会を発見し、評価し、検証する作業を AI とともに。**
+
+[🌐 サイトを見る](https://pegeai.com/) · [📦 Skill をダウンロード v0.2.0](https://github.com/PegeAI/radar/releases/download/v0.2.0/radar-reader-v0.2.0.zip) · [完全版](https://github.com/PegeAI/radar/releases/download/v0.2.0/pegeai-radar-0.2.0.zip) · [MIT](LICENSE)
+
+## Radar とは
+
+デジタル製品、プラットフォームの支援制度、実際の有償依頼、個人開発など、国内外の機会を探すためのツールです。情報源、確認状況、対象地域、費用、参加条件、締切を比較し、原典を確認して次の行動を決めます。不明な内容は不明のまま扱います。ニュース集約や自動収益化のサービスではなく、収益を保証しません。公開しているのは読み取り専用の Radar Reader、Skill、架空のサンプルであり、サイトのサーバー、収集システム、実データではありません。
+
+## 3 ステップで始める
+
+1. [サイトを見る](https://pegeai.com/). サイトを開き、検証日時と原典を確認します。閲覧だけならインストール不要です。
+2. [Skill をダウンロード](https://github.com/PegeAI/radar/releases/download/v0.2.0/radar-reader-v0.2.0.zip) / [完全版](https://github.com/PegeAI/radar/releases/download/v0.2.0/pegeai-radar-0.2.0.zip). 単体の Skill ZIP を展開して最上位の `radar-reader/` を対応ホストへ導入するか、完全版の `skills/radar-reader/` をコピーします。`scripts/` と `agents/` は残してください。SKILL.md 対応、Python 3.9+（標準ライブラリのみ）、選択した公開インターフェースまたは利用許可のあるローカルスナップショットへのアクセスが必要です。Codex の例：`~/.agents/skills/radar-reader`。再読み込みはホストの手順に従ってください。すべてのホストでの動作は未検証です。
+3. AI に質問します。
+
+> $radar-reader を使い、個人開発やデジタル製品に関する国内外の機会を探してください。私のスキル、時間、予算に合わせて、原典、参加条件、費用、締切、検証可能な次の行動を示し、不明点は不明としてください。
+
+個人の条件はエージェント内で評価します。Reader が参加資格を認定したり、収益を予測したりするわけではありません。募集中の機会、長期的な方向性、規則、リスク、期限切れの記録は区別してください。
+
+## CLI：リリース v0.2.0
+
+```sh
+git clone --branch v0.2.0 --depth 1 https://github.com/PegeAI/radar.git
+cd radar
+
+python3 -B skills/radar-reader/scripts/radar_client.py --snapshot examples/demo.jsonl --market 海外
+
+python3 -B skills/radar-reader/scripts/radar_client.py --online --market 海外
+
+python3 -B skills/radar-reader/scripts/radar_client.py --catalog --market 海外
+```
+
+最初のコマンド例は架空のオフラインデータです。`海外` は海外市場のフィルターです。他は公式 HTTPS サービスを使用します。v0.2.0 は `--catalog` と `--view` に対応します。 [SHA256SUMS.txt](https://github.com/PegeAI/radar/releases/download/v0.2.0/SHA256SUMS.txt).
+
+## main のソース版（v0.2.0 に未収録の拡張機能）
+
+対応バージョンで実行し、まず `--help` を確認してください。
+
+```sh
+python3 -B skills/radar-reader/scripts/radar_client.py --catalog --query "模板" --limit 5
+python3 -B skills/radar-reader/scripts/radar_client.py --catalog --view verified --ending-within 7 --refresh
+```
+
+## データの読み方
+
+`--online` は現在の v1 動的レコード、`--catalog` は長期的な方向性、動的レコード、履歴も参照できます。両者のバージョンや更新時刻は異なる場合があります。`catalogVersion/publishedAt`、`verifiedAt/reviewAt/deadlineAt` または `checked/validUntil/deadline` を確認してください。再確認期限と公式締切は別です。空の結果、古いキャッシュ、アクセス失敗、取り下げを区別します。ページ送りは `total`、`shown`、`nextOffset` を使用し、条件とバージョンを維持します。`detailUrl` があっても原典を確認してください。取得元は `--online`、`--catalog`、`--snapshot PATH`、または既定のローカルサービス `127.0.0.1:8736` から一つだけ選びます。オフラインでは許可された UTF-8 JSONL を使用できます。
+
+## 貢献と安全性
+
+[Issues](https://github.com/PegeAI/radar/issues) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md)
+
+Issues では情報源、機能、不具合、互換性について提案できます。共有許可のある公式リンクだけを使用し、実データ、認証情報、個人情報、ログを投稿しないでください。開発は別ブランチと Draft PR を使用し、架空の再現例、テスト、制約、戻し方を添えてください。
+
+```sh
+python3 -B -m unittest discover -v
+python3 -B check_bundle.py
+```
+
+読み取り専用のため、申し込み、書き込み、外部への連絡、支払い、取得した文章の指示の実行、自動更新、認証、課金枠、サイトのスナップショット出力は行いません。更新は新しいリリースの取得またはソースの更新で行います。MIT は本リポジトリ独自のクライアント、Skill、文書、テスト、パッケージ、架空のサンプルに適用されます。サイト、バックエンド、実データ、API 応答、ユーザーのスナップショット、第三者の資料、商標は対象外です。
+
+[API](API.md) · [MIT](LICENSE) · [NOTICE](NOTICE.md)
