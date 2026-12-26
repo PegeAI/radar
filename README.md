@@ -64,6 +64,8 @@ Your personal conditions are for your agent to evaluate locally. Reader does not
 
 The actual [Agent page](https://pegeai.com/#agent) lets you select a record and copy its generated verification prompt. Paste it into your own compatible AI host. This illustrates the query workflow, not an AI answer or completed application.
 
+**Looking for currently actionable dynamic opportunities?** Explicitly ask your AI to use `--online` first; use `--catalog` for broader exploration and history. Report each source and its verification times separately. If the catalog is behind v1, do not interpret missing catalog records as no opportunities or silently substitute sources.
+
 ## What is available?
 
 | Entry point | Best for | Scope |

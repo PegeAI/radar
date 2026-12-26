@@ -39,6 +39,8 @@ Tu agente evalúa tus circunstancias de manera local. Reader no certifica tu ele
 
 En la [página Agent](https://pegeai.com/#agent), selecciona un registro y copia la consulta de verificación generada en tu propio entorno compatible. Es el flujo real, no una respuesta de IA ni una solicitud completada.
 
+**Para buscar oportunidades dinámicas vigentes:** pide explícitamente a tu IA que utilice primero `--online`; usa `--catalog` para explorar líneas a largo plazo e historial. Indica cada fuente y su fecha de verificación. Si el catálogo está atrasado, no interpretes la ausencia de registros como falta de oportunidades ni cambies de fuente sin avisar.
+
 ## CLI: versión publicada v0.2.0
 
 ```sh
