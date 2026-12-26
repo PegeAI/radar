@@ -41,7 +41,7 @@ flowchart LR
 
 ### 3. 直接向 AI 提问
 
-> 使用 $radar-reader，帮我找与独立开发或数字产品相关的国内外机会。结合我的技能、可投入时间和预算，列出准入限制、来源、成本、截期和一个可验证的下一步。不知道的项请标为未知。
+> 使用 $radar-reader，帮我找与独立开发或数字产品相关的国内外机会。结合我的技能、可投入时间和预算，列出准入限制、来源、成本、截止时间和一个可验证的下一步。不知道的项请标为未知。
 
 个人条件供 Agent 在本地判断，不代表 Reader 已核实你的资格或提供收益预测。请把规则风险、长期方向、实际开放机会和已过期记录区分开。
 
@@ -106,7 +106,7 @@ python3 -B check_bundle.py
 **Global Opportunity Radar** helps people and their AI agents discover and compare public business opportunities, platform incentives, long-term directions and rule changes. It is not a news feed, an earnings promise or an application bot.
 
 1. Visit the [live website](https://pegeai.com/) to browse and check the original publisher.
-2. Download the [v0.2.0 standalone Skill](https://github.com/PegeAI/radar/releases/download/v0.2.0/radar-reader-v0.2.0.zip) or [full release](https://github.com/PegeAI/radar/releases/download/v0.2.0/pegeai-radar-0.2.0.zip). Import the entire `radar-reader/` folder into your SKILL.md-compatible host, preserving scripts and agents; the host needs Python 3.9+ and access to your chosen source.
+2. Download the [v0.2.0 standalone Skill](https://github.com/PegeAI/radar/releases/download/v0.2.0/radar-reader-v0.2.0.zip) or [full release](https://github.com/PegeAI/radar/releases/download/v0.2.0/pegeai-radar-0.2.0.zip). Import the top-level `radar-reader/` directory from the standalone ZIP, or copy `skills/radar-reader/` from the extracted full release into your SKILL.md-compatible host. Preserve `scripts/` and `agents/`; the host needs Python 3.9+ and access to your chosen source.
 3. Ask your agent to find relevant opportunities, compare known costs, eligibility, evidence and deadlines, then suggest a small verification step. Your skills, time, budget and preferences remain local; unknown requirements remain unknown.
 
 Run the commands in the CLI section. Release v0.2.0 supports catalog and view modes; local text-search, deadline and refresh flags shown in the separate source-only example are not included in that release. Use `--help` to confirm your installed version. Online v1 and catalog versions may differ. Check the original source, verification time, review expiry and official deadline separately.
