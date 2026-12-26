@@ -1,0 +1,66 @@
+<p align="center">
+  <a href="README.md">English</a> · <a href="README.zh.md">简体中文</a> · <a href="README.ja.md">日本語</a> · <a href="README.ko.md">한국어</a> · <b>Español</b> · <a href="README.ru.md">Русский</a>
+</p>
+
+# PegeAI Radar · Global Opportunity Radar
+
+**Descubre, evalúa y verifica oportunidades de negocio con tu IA.**
+
+[🌐 Ver sitio](https://pegeai.com/) · [📦 Descargar Skill v0.2.0](https://github.com/PegeAI/radar/releases/download/v0.2.0/radar-reader-v0.2.0.zip) · [Versión completa](https://github.com/PegeAI/radar/releases/download/v0.2.0/pegeai-radar-0.2.0.zip) · [MIT](LICENSE)
+
+## ¿Qué es Radar?
+
+Explora oportunidades de productos digitales, incentivos de plataformas, encargos remunerados y desarrollo independiente en distintos mercados. Compara fuentes, estado de verificación, regiones, costes, requisitos y plazos; consulta la fuente original antes de decidir. Lo desconocido debe seguir marcado como tal. No es un agregador de noticias ni una herramienta automática para ganar dinero; no garantiza ingresos. Este repositorio publica Radar Reader, un cliente de solo lectura, una Skill y ejemplos ficticios, no el servidor, el sistema de recopilación ni los datos reales.
+
+## Empieza en tres pasos
+
+1. [Ver sitio](https://pegeai.com/). Abre el sitio, explora las oportunidades y consulta las fechas de verificación y las fuentes originales. No necesitas instalar nada para navegar.
+2. [Descargar Skill](https://github.com/PegeAI/radar/releases/download/v0.2.0/radar-reader-v0.2.0.zip) / [Versión completa](https://github.com/PegeAI/radar/releases/download/v0.2.0/pegeai-radar-0.2.0.zip). Importa la carpeta superior `radar-reader/` del ZIP independiente o copia `skills/radar-reader/` de la versión completa extraída. Conserva `scripts/` y `agents/`. El entorno debe admitir Skills compatibles con SKILL.md, Python 3.9+ (solo biblioteca estándar) y acceso a la interfaz pública elegida o a una instantánea local autorizada. Ejemplo en Codex: `~/.agents/skills/radar-reader`. Recarga las Skills según las instrucciones de tu entorno; no se ha verificado la compatibilidad con todos los entornos.
+3. Pregunta a tu IA.
+
+> Usa $radar-reader para buscar oportunidades nacionales e internacionales de desarrollo independiente o productos digitales. Ten en cuenta mis habilidades, tiempo y presupuesto. Indica fuentes, requisitos, costes, plazos y un siguiente paso verificable; señala lo que no puedas confirmar.
+
+Tu agente evalúa tus circunstancias de manera local. Reader no certifica tu elegibilidad ni predice ingresos. Distingue oportunidades vigentes, líneas a largo plazo, cambios de reglas, riesgos y registros caducados.
+
+## CLI: versión publicada v0.2.0
+
+```sh
+git clone --branch v0.2.0 --depth 1 https://github.com/PegeAI/radar.git
+cd radar
+
+python3 -B skills/radar-reader/scripts/radar_client.py --snapshot examples/demo.jsonl --market 海外
+
+python3 -B skills/radar-reader/scripts/radar_client.py --online --market 海外
+
+python3 -B skills/radar-reader/scripts/radar_client.py --catalog --market 海外
+```
+
+La primera consulta utiliza un ejemplo ficticio sin conexión. `海外` selecciona mercados extranjeros. Las demás requieren los servicios HTTPS oficiales. v0.2.0 admite `--catalog` y `--view`. [SHA256SUMS.txt](https://github.com/PegeAI/radar/releases/download/v0.2.0/SHA256SUMS.txt).
+
+## Código de main (opciones nuevas, aún no incluidas en v0.2.0)
+
+Ejecuta estos ejemplos en una versión compatible y comprueba primero `--help`.
+
+```sh
+python3 -B skills/radar-reader/scripts/radar_client.py --catalog --query "模板" --limit 5
+python3 -B skills/radar-reader/scripts/radar_client.py --catalog --view verified --ending-within 7 --refresh
+```
+
+## Cómo interpretar los datos
+
+`--online` consulta los registros dinámicos actuales de v1; `--catalog` permite consultar también líneas a largo plazo, registros dinámicos e historial. Sus versiones y horas de actualización pueden diferir. Comprueba `catalogVersion/publishedAt`, `verifiedAt/reviewAt/deadlineAt` o `checked/validUntil/deadline`. La caducidad de la revisión no es el plazo oficial ni demuestra elegibilidad personal. Distingue resultados vacíos, caché obsoleta, fallos de acceso y retiradas. Para paginar conserva los filtros y la versión; usa `total`, `shown` y `nextOffset`. Aunque exista `detailUrl`, verifica la fuente original. Elige una sola fuente: `--online`, `--catalog`, `--snapshot PATH` o el servicio local predeterminado `127.0.0.1:8736`. Sin conexión, usa una instantánea UTF-8 JSONL autorizada.
+
+## Contribuciones y seguridad
+
+[Issues](https://github.com/PegeAI/radar/issues) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md)
+
+Usa Issues para sugerir fuentes, funciones, errores reproducibles o compatibilidad. Comparte únicamente enlaces oficiales autorizados; no publiques instantáneas reales, cuentas, datos personales, credenciales ni registros. Para desarrollar, utiliza una rama independiente y un Draft PR con ejemplos ficticios reproducibles, pruebas, limitaciones y plan de reversión.
+
+```sh
+python3 -B -m unittest discover -v
+python3 -B check_bundle.py
+```
+
+Reader y Skill son de solo lectura: no presentan solicitudes, modifican el sitio, contactan a terceros, pagan, ejecutan instrucciones del contenido recuperado, se actualizan automáticamente, autentican cuentas, gestionan cuotas de pago ni exportan instantáneas del sitio. Actualiza descargando una versión nueva o el código fuente. MIT cubre el cliente, la Skill, la documentación, las pruebas, el empaquetado y los ejemplos ficticios propios. El sitio, el servidor, los datos reales, las respuestas de la API, las instantáneas de usuarios, contenido de terceros y marcas quedan excluidos.
+
+[API](API.md) · [MIT](LICENSE) · [NOTICE](NOTICE.md)
