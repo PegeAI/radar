@@ -4,6 +4,8 @@
 
 # PegeAI Radar · Global Opportunity Radar
 
+[![PegeAI Radar](docs/assets/radar-hero.webp)](https://pegeai.com/)
+
 **Let your AI discover, evaluate and verify business opportunities.**
 
 [🌐 Live Demo](https://pegeai.com/) · [📦 Download Skill v0.2.0](https://github.com/PegeAI/radar/releases/download/v0.2.0/radar-reader-v0.2.0.zip) · [Full release](https://github.com/PegeAI/radar/releases)
@@ -29,6 +31,15 @@ flowchart LR
 
 This is not a news aggregator, an automated earning tool or a promise of income. This repository contains **Radar Reader**, a read-only client, Skill and fictional examples; it does not contain the website backend, collection system or live dataset.
 
+## See Radar in action
+
+![Actual Radar detail panels from 2026-12-26](docs/assets/radar-cases.webp)
+
+These are dated interface examples, not current applications or proof of earnings. The site has a Chinese UI at the time of capture.
+
+- **Explore:** [Douyin's interactive creator portal](https://pegeai.com/opportunity/live-douyin-doubridge-creator-portal) provides a creator entry point; payout rules and personal access still need checking.
+- **Pass when unsuitable:** [GIGAJAM](https://pegeai.com/opportunity/live-gigajam-four-year-end-2026) illustrates why an AI developer should verify game jam rules first. The listed rule prohibits AI development and the reference-source gap remains visible.
+
 ## Get started in three steps
 
 ### 1. Explore the live website
@@ -46,6 +57,12 @@ Your host must support SKILL.md-compatible skills, Python 3.9+ (standard library
 > Use $radar-reader to find opportunities in independent development or digital products, domestically and internationally. Consider my skills, available time and budget. List the sources, eligibility, costs, deadlines and one verifiable next step. Mark anything you cannot verify as unknown.
 
 Your personal conditions are for your agent to evaluate locally. Reader does not verify your individual eligibility or predict earnings. Distinguish active opportunities from long-term directions, rules, risks and expired records.
+
+## From an opportunity to an AI research prompt
+
+![Radar Reader · Agent workflow](docs/assets/radar-agent.webp)
+
+The actual [Agent page](https://pegeai.com/#agent) lets you select a record and copy its generated verification prompt. Paste it into your own compatible AI host. This illustrates the query workflow, not an AI answer or completed application.
 
 ## What is available?
 

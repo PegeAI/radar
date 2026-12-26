@@ -15,6 +15,14 @@ skills/radar-reader/scripts/radar_client.py skills/radar-reader/agents/openai.ya
 skills/radar-reader/SKILL.md
 """.split())
 
+# Reviewed, static README illustrations only; no data/snapshot export.
+DOC_IMAGE_SHA256 = {
+    'docs/assets/radar-agent.webp': '0b1414b8db1dc62ce469de75df8197e1655b37561cb2a7169a5bc1a1b4d5ea99',
+    'docs/assets/radar-cases.webp': '5cb3f8d0ad140ce70a3efabb07b083238205aa73fd53d02cce34ff4babe659ae',
+    'docs/assets/radar-hero.webp': '3a1aca039cd4dae79fddcc0b4bc71fcfee513d464749683c86410a164aa51879',
+}
+FILES.update(DOC_IMAGE_SHA256)
+
 # Standalone Skill ZIP: repository path -> path inside the archive below the
 # top-level directory. Exactly five approved files, nothing else.
 SKILL_TOP = 'radar-reader'
@@ -46,6 +54,12 @@ def inventory(root=ROOT):
         path = root / name
         if not path.is_file():
             raise ValueError('Missing approved file: ' + name)
+        if name in DOC_IMAGE_SHA256:
+            data = path.read_bytes()
+            if (not data.startswith(b'RIFF') or data[8:12] != b'WEBP' or
+                    hashlib.sha256(data).hexdigest() != DOC_IMAGE_SHA256[name]):
+                raise ValueError('Unreviewed documentation image: ' + name)
+            continue
         text = path.read_text(encoding='utf-8')
         if re.search(r'/Users/[A-Za-z0-9._-]+/|/home/[A-Za-z0-9._-]+/|-----BEGIN [A-Z ]*PRIVATE KEY-----|github_pat_[A-Za-z0-9_]{20,}|gh[pousr]_[A-Za-z0-9]{20,}',text):
             raise ValueError('Review local path or credential in ' + name)

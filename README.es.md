@@ -4,6 +4,8 @@
 
 # PegeAI Radar · Global Opportunity Radar
 
+[![PegeAI Radar](docs/assets/radar-hero.webp)](https://pegeai.com/)
+
 **Descubre, evalúa y verifica oportunidades de negocio con tu IA.**
 
 [🌐 Ver sitio](https://pegeai.com/) · [📦 Descargar Skill v0.2.0](https://github.com/PegeAI/radar/releases/download/v0.2.0/radar-reader-v0.2.0.zip) · [Versión completa](https://github.com/PegeAI/radar/releases/download/v0.2.0/pegeai-radar-0.2.0.zip) · [MIT](LICENSE)
@@ -11,6 +13,15 @@
 ## ¿Qué es Radar?
 
 Explora oportunidades de productos digitales, incentivos de plataformas, encargos remunerados y desarrollo independiente en distintos mercados. Compara fuentes, estado de verificación, regiones, costes, requisitos y plazos; consulta la fuente original antes de decidir. Lo desconocido debe seguir marcado como tal. No es un agregador de noticias ni una herramienta automática para ganar dinero; no garantiza ingresos. Este repositorio publica Radar Reader, un cliente de solo lectura, una Skill y ejemplos ficticios, no el servidor, el sistema de recopilación ni los datos reales.
+
+## Radar en acción
+
+![Paneles reales de Radar del 26-12-2026](docs/assets/radar-cases.webp)
+
+Capturas fechadas de la interfaz en chino; no demuestran solicitudes vigentes ni ingresos.
+
+- **Explorar:** [portal de creadores interactivos de Douyin](https://pegeai.com/opportunity/live-douyin-doubridge-creator-portal). Los requisitos de acceso y las reglas de ingresos requieren verificación.
+- **Descartar si no encaja:** [GIGAJAM](https://pegeai.com/opportunity/live-gigajam-four-year-end-2026) muestra una regla que prohíbe desarrollar con IA y señala la limitación de la fuente.
 
 ## Empieza en tres pasos
 
@@ -21,6 +32,12 @@ Explora oportunidades de productos digitales, incentivos de plataformas, encargo
 > Usa $radar-reader para buscar oportunidades nacionales e internacionales de desarrollo independiente o productos digitales. Ten en cuenta mis habilidades, tiempo y presupuesto. Indica fuentes, requisitos, costes, plazos y un siguiente paso verificable; señala lo que no puedas confirmar.
 
 Tu agente evalúa tus circunstancias de manera local. Reader no certifica tu elegibilidad ni predice ingresos. Distingue oportunidades vigentes, líneas a largo plazo, cambios de reglas, riesgos y registros caducados.
+
+## De una oportunidad a una consulta para tu IA
+
+![Radar Reader · Agent workflow](docs/assets/radar-agent.webp)
+
+En la [página Agent](https://pegeai.com/#agent), selecciona un registro y copia la consulta de verificación generada en tu propio entorno compatible. Es el flujo real, no una respuesta de IA ni una solicitud completada.
 
 ## CLI: versión publicada v0.2.0
 
