@@ -247,6 +247,58 @@ class CatalogTests(unittest.TestCase):
     def query(self, view='default', **filters):
         return reader.catalog_query(view, filters, self.folder, lambda: self.now, self.fetch)
 
+    def test_public_signals_preserve_precision_and_expiry(self):
+        row = dict(key='sample-signal', url='https://studio.example/demo', first='2026-02-28',
+                   title='Fictional lead', summary='An explicitly unverified fixture', sourceLabel='Sample',
+                   sourceKind='repost', status='unverified', market='海外', validUntil='2026-03-02T00:00:00Z')
+        data = dict(last='2026-03-01T00:00:00Z', rows=[row])
+        get = MagicMock(return_value=json.dumps(data).encode())
+        self.assertEqual(reader.signals_query({}, lambda: self.now, get), data)
+        get.assert_called_once_with('/api/signals')
+        self.assertEqual(reader.signals_query({}, lambda: self.now+86400, get)['rows'], [])
+        row['url'] = 'https://pegeai.com/private'
+        get.return_value = json.dumps(data).encode()
+        with self.assertRaises(ValueError):
+            reader.signals_query({}, lambda: self.now, get)
+
+    def test_boards_bind_the_live_catalog_and_verify_evidence(self):
+        axis = ['fictional', 'CN', 'CN', 'CN', 'zh', 'opportunity', 'joined', 'people',
+                'cumulative', None, '2026-02-28T23:59:59Z']
+        digest = hashlib.sha256(json.dumps(axis, separators=(',', ':')).encode()).hexdigest()[:16]
+        identity = dict(opportunityId='demo-call', title='Demo', opportunityUrl='https://studio.example/demo',
+                        revision=1, sourceUrl='https://studio.example/demo', platform='fictional',
+                        validUntil='2026-03-01T22:00:00Z')
+        hot = dict(identity, **{k: v for k, v in zip(reader.BOARD_AXIS, axis) if k != 'platform'},
+                   observedAt='2026-02-28T23:59:59Z', rank=0, group=digest, value=0)
+        event = dict(identity, occurredAt='2026-02-28T22:00:00Z', eventType='published')
+        boards = dict(version='opportunity-boards/1', catalogVersion='v1', publishedAt='2026-03-01T00:00:00Z',
+                      feedLast='2026-03-01T00:00:00.000000+00:00', validUntil=identity['validUntil'],
+                      hot=[hot], rising=[], events=[event])
+
+        def rehash():
+            packed = json.dumps(boards, ensure_ascii=False, sort_keys=True, separators=(',', ':')).encode()
+            return json.dumps(dict(boards, batch=hashlib.sha256(packed).hexdigest())).encode()
+
+        self.files['boards.json'] = rehash()
+
+        def get(path, **kw):
+            return self.files[path.rsplit('/', 1)[-1]]
+
+        self.assertEqual(reader.board_query('hot', {}, get=get, clock=lambda: self.now)['items'][0]['observation'], hot)
+        self.assertEqual(reader.board_query('events', {}, get=get, clock=lambda: self.now)['items'][0]['event'], event)
+        for field, wrong in [('eventType', 'reviewed'), ('occurredAt', '2026-02-28T00:00:00Z')]:
+            with self.subTest(field=field):
+                old = event[field]
+                event[field] = wrong
+                self.files['boards.json'] = rehash()
+                with self.assertRaises(ValueError):
+                    reader.board_query('events', {}, get=get, clock=lambda: self.now)
+                event[field] = old
+        self.files['boards.json'] = rehash()
+        self.publish('v2', self.rows)
+        with self.assertRaises(ValueError):
+            reader.board_query('hot', {}, get=get, clock=lambda: self.now)
+
     def local(self, **options):
         return reader.catalog_query('default', {}, self.folder, lambda: self.now, self.fetch, **options)
 

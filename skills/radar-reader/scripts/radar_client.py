@@ -205,13 +205,13 @@ def check_catalog(m, raw):
     return doc
 
 
-def catalog_get(filename, *, refresh=False):
+def public_get(path, *, refresh=False):
     conn = http.client.HTTPSConnection('pegeai.com', 443, timeout=REQUEST_TIMEOUT)
     try:
-        if refresh and filename == 'manifest.json':
-            conn.request('GET', '/catalog/' + filename, headers={'Cache-Control': 'no-cache'})
+        if refresh:
+            conn.request('GET', path, headers={'Cache-Control': 'no-cache'})
         else:
-            conn.request('GET', '/catalog/' + filename)
+            conn.request('GET', path)
         response = conn.getresponse()
         if response.status == 410:
             raise RadarHTTPError('catalog retired')
@@ -223,6 +223,159 @@ def catalog_get(filename, *, refresh=False):
         return data
     finally:
         conn.close()
+
+
+def catalog_get(filename, *, refresh=False):
+    return public_get('/catalog/' + filename, refresh=refresh and filename == 'manifest.json')
+
+
+BOARD_VIEWS = ('hot', 'rising', 'events')
+BOARD_METRICS = dict(stars='stars', upvotes='votes', comments='comments', views='views',
+                     mentions='mentions', joined='people', participants='people',
+                     registrations='registrations', submissions='submissions')
+BOARD_AXIS = ('platform', 'publisherMarket', 'targetRegion', 'observedRegion', 'language',
+              'subject', 'metric', 'unit', 'mode', 'start', 'end')
+BOARD_ID = {'opportunityId', 'title', 'opportunityUrl', 'revision', 'sourceUrl', 'platform', 'validUntil'}
+EVENT_TYPES = ('opened', 'published', 'changed', 'reopened', 'submission', 'discussion')
+
+
+def source_link(value):
+    require(type(value) is str and len(value) <= 500 and not re.search(r'[\s\\#]', value))
+    url = urlsplit(value)
+    require(url.scheme == 'https' and url.hostname == url.netloc and bool(url.path.strip('/'))
+            and bool(re.fullmatch(r'[a-z0-9.-]+\.[a-z]+', url.netloc))
+            and url.netloc != 'pegeai.com' and not url.netloc.endswith('.pegeai.com'))
+
+
+def count(value):
+    return type(value) is int and 0 <= value <= 2**53-1
+
+
+def verify_observation(row, name, published):
+    expected = BOARD_ID | set(BOARD_AXIS) | {'observedAt', 'value', 'rank', 'group'}
+    require(set(row) in (expected, expected | {'comparison'}))
+    require(BOARD_METRICS.get(row['metric']) == row['unit'] and count(row['value']) and count(row['rank']))
+    require(row['subject'] in ('opportunity', 'linked-project') and
+            all(type(row[k]) is str and re.fullmatch(r'[A-Za-z0-9-]{1,48}', row[k])
+                for k in ('platform', 'publisherMarket', 'targetRegion', 'observedRegion', 'language')))
+    end, observed = utc(row['end']), utc(row['observedAt'])
+    require(end <= observed <= published)
+    if row['mode'] == 'period':
+        start = utc(row['start'])
+        require(start < end)
+    else:
+        require(row['mode'] == 'cumulative' and row['start'] is None and 'comparison' not in row)
+    comparison = row.get('comparison')
+    if 'comparison' in row:
+        from decimal import Decimal, ROUND_HALF_UP
+        require(type(comparison) is dict and set(comparison) == {
+            'previousStart', 'previousEnd', 'previousObservedAt', 'previousValue', 'absoluteChange', 'percentChange'})
+        require(row['mode'] == 'period' and count(comparison['previousValue']))
+        require(utc(comparison['previousEnd']) == start
+                and start-utc(comparison['previousStart']) == end-start
+                and start <= utc(comparison['previousObservedAt']) < observed)
+        before = comparison['previousValue']
+        delta = row['value'] - before
+        require(type(comparison['absoluteChange']) is int and comparison['absoluteChange'] == delta)
+        percent = str((Decimal(delta)*100/Decimal(before)).quantize(Decimal('.01'), rounding=ROUND_HALF_UP)) if before else None
+        require(comparison['percentChange'] == percent)
+    require(name != 'rising' or (comparison and comparison['absoluteChange'] > 0))
+    axis = [row[k] for k in BOARD_AXIS]
+    packed = json.dumps(axis, sort_keys=True, separators=(',', ':'), allow_nan=False).encode()
+    require(hashlib.sha256(packed).hexdigest()[:16] == row['group'])
+    return comparison['absoluteChange'] if name == 'rising' else row['value']
+
+
+def board_query(view, filters, *, query=None, offset=0, limit=None, clock=time.time, get=None):
+    get = get or public_get
+    require(view in BOARD_VIEWS)
+    manifest = check_manifest(get('/catalog/manifest.json', refresh=True))
+    catalog = check_catalog(manifest, get('/catalog/' + manifest['file']))
+    boards = decode(get('/catalog/boards.json'))
+    require(manifest == check_manifest(get('/catalog/manifest.json', refresh=True)))
+    now = datetime.fromtimestamp(clock(), timezone.utc)
+    require(type(boards) is dict and set(boards) == {
+        'version', 'batch', 'catalogVersion', 'feedLast', 'publishedAt', 'validUntil', *BOARD_VIEWS})
+    fields = {k: v for k, v in boards.items() if k != 'batch'}
+    packed = json.dumps(fields, ensure_ascii=False, sort_keys=True, separators=(',', ':'), allow_nan=False).encode()
+    require(boards['version'] == 'opportunity-boards/1' and boards['catalogVersion'] == manifest['catalogVersion']
+            and boards['batch'] == hashlib.sha256(packed).hexdigest())
+    published, expires = utc(boards['publishedAt']), utc(boards['validUntil'])
+    feed_last = datetime.fromisoformat(boards['feedLast'].replace('Z', '+00:00'))
+    require(feed_last.utcoffset() == timedelta(0) and feed_last <= published <= now < expires <= published+timedelta(days=1))
+    active_items = {r['id']: r for r in catalog_select(catalog, 'verified', {}, now, False) if r['track'] == 'dynamic'}
+    selected = []
+    for name in BOARD_VIEWS:
+        groups, seen, time_order = {}, set(), None
+        require(type(boards[name]) is list and len(boards[name]) <= 4000)
+        for row in boards[name]:
+            require(type(row) is dict and BOARD_ID <= row.keys())
+            item = active_items.get(row['opportunityId'])
+            require(item and row['title'] == item['title'] and type(row['revision']) is int and row['revision'] > 0
+                    and any(source['type'] == 'primary' and source['url'] == row['opportunityUrl'] for source in item['sources'])
+                    and expires <= utc(row['validUntil']) <= utc(item['reviewAt']))
+            if item['deadlineAt']:
+                require(utc(row['validUntil']) <= utc(item['deadlineAt']))
+            source_link(row['sourceUrl'])
+            if name == 'events':
+                require(set(row) == BOARD_ID | {'eventType', 'occurredAt'})
+                occurred = utc(row['occurredAt'])
+                require(row['eventType'] in EVENT_TYPES and now-timedelta(days=1) < occurred <= published
+                        and (time_order is None or occurred <= time_order)
+                        and utc(row['validUntil']) <= occurred+timedelta(days=1))
+                time_order = occurred
+                identity = (row['opportunityId'], row['eventType'], row['occurredAt'], row['sourceUrl'])
+            else:
+                score = verify_observation(row, name, published)
+                groups.setdefault(row['group'], []).append((score, row['rank']))
+                identity = (row['group'], row['opportunityId'])
+            require(identity not in seen)
+            seen.add(identity)
+            if name == view:
+                selected.append(dict(with_detail(item), **{'event' if name == 'events' else 'observation': row}))
+        for group in groups.values():
+            order = sorted((score for score, _ in group), reverse=True)
+            require(all(rank == (order.index(score)+1 if len(group) > 1 else 0) for score, rank in group))
+    filters = {('id' if key == 'key' else key): value for key, value in filters.items()}
+    selected = [r for r in selected if all(r.get(k) == v for k, v in filters.items())]
+    selected = local_search(selected, query, None, now)
+    items = selected[offset:None if limit is None else offset+limit]
+    end = offset+len(items)
+    return dict(source='catalog', view=view, status='online', catalogVersion=boards['catalogVersion'],
+                batch=boards['batch'], feedLast=boards['feedLast'], publishedAt=boards['publishedAt'],
+                validUntil=boards['validUntil'], total=len(selected), offset=offset, shown=len(items),
+                nextOffset=end if end < len(selected) else None, items=items)
+
+
+def signals_query(filters, clock=time.time, get=None):
+    data = decode((get or public_get)('/api/signals'))
+    require(type(data) is dict and set(data) == {'last', 'rows'} and type(data['rows']) is list
+            and len(data['rows']) <= 512)
+    now = datetime.fromtimestamp(clock(), timezone.utc)
+    if data['last'] is None:
+        require(not data['rows'])
+        return data
+    last = utc(data['last'])
+    require(last <= now)
+    rows, seen = [], set()
+    for row in data['rows']:
+        require(type(row) is dict and set(row) == {'key', 'title', 'summary', 'url', 'first', 'sourceLabel',
+                                                  'market', 'status', 'sourceKind', 'validUntil'})
+        require(type(row['key']) is str and re.fullmatch(r'[a-z][a-z0-9-]{3,66}', row['key'])
+                and row['key'] not in seen and row['sourceKind'] in ('repost', 'original')
+                and row['status'] == 'unverified' and row['market'] in ('国内', '海外'))
+        seen.add(row['key'])
+        for key in ('title', 'summary', 'sourceLabel'):
+            plain(row[key])
+        source_link(row['url'])
+        date = row['first']
+        if type(date) is str and re.fullmatch(r'\d{4}-\d{2}-\d{2}', date):
+            require(datetime.strptime(date, '%Y-%m-%d').date() <= last.date())
+        else:
+            require(utc(date) <= last)
+        if utc(row['validUntil']) > now and all(row.get(k) == v for k, v in filters.items()):
+            rows.append(row)
+    return dict(last=data['last'], rows=rows)
 
 
 def catalog_select(doc, view, filters, now, offline):
@@ -405,7 +558,9 @@ def main():
     mode.add_argument('--online', action='store_true', help='query verified dynamic records from the v1 HTTPS API')
     mode.add_argument('--catalog', action='store_true',
                       help='experimental HTTPS catalog with local filtering and a persistent cache')
-    parser.add_argument('--view', choices=('default', 'verified', 'history'), help='catalog mode only; history requires a fresh cache or successful refresh')
+    mode.add_argument('--signals', action='store_true', help='read unverified public leads with source links')
+    parser.add_argument('--view', choices=('default', 'verified', 'history', *BOARD_VIEWS),
+                        help='catalog mode only; board views require a live catalog')
     parser.add_argument('--query', metavar='TEXT', help='catalog only, match all words locally')
     parser.add_argument('--limit', type=int, help='catalog page size from 1 to 100')
     parser.add_argument('--offset', type=int, help='catalog start index, defaults to zero')
@@ -417,6 +572,7 @@ def main():
     snapshot = args.pop('snapshot')
     online = args.pop('online')
     catalog = args.pop('catalog')
+    signals = args.pop('signals')
     view = args.pop('view')
     options = {k: args.pop(k) for k in ('query', 'limit', 'offset', 'ending_within', 'refresh')}
     if not catalog and (view or any(v is not None and v is not False for v in options.values())):
@@ -424,6 +580,18 @@ def main():
     if options['offset'] is None:
         options['offset'] = 0
     filters = {k: v for k, v in args.items() if v}
+    if signals:
+        if filters.keys() - {'key', 'market'} or filters.get('market', '国内') not in ('国内', '海外'):
+            parser.error('--signals supports --key and --market 国内|海外')
+        try:
+            print(json.dumps(signals_query(filters), ensure_ascii=False, allow_nan=False))
+            return 0
+        except OSError:
+            print('Radar signals unavailable', file=sys.stderr)
+            return 3
+        except (RadarHTTPError, http.client.HTTPException, KeyError, TypeError, ValueError, RecursionError, OverflowError):
+            print('Radar signals invalid', file=sys.stderr)
+            return 4
     if catalog:
         if options['offset'] < 0 or (options['limit'] is not None and not 1 <= options['limit'] <= 100):
             parser.error('expected --offset >= 0 and --limit 1..100')
@@ -445,7 +613,12 @@ def main():
             if filters['kind'] not in KIND_LABELS:
                 parser.error('catalog kinds: channel, incentive, demand, rule_change, unknown')
         try:
-            result = catalog_query(view or 'default', filters, **options)
+            if view in BOARD_VIEWS:
+                if options['ending_within'] is not None:
+                    parser.error('--ending-within requires an opportunity view')
+                result = board_query(view, filters, query=query, limit=options['limit'], offset=options['offset'])
+            else:
+                result = catalog_query(view or 'default', filters, **options)
             print(json.dumps(result, ensure_ascii=False))
         except OSError:
             print('Radar catalog unavailable', file=sys.stderr)
