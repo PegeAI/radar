@@ -8,7 +8,7 @@
 
 **AI와 함께 비즈니스 기회를 발견하고 평가하며 검증하세요.**
 
-[🌐 웹사이트](https://pegeai.com/) · [📦 Skill 다운로드 v0.3.0](https://github.com/PegeAI/radar/releases/download/v0.3.0/radar-reader-v0.3.0.zip) · [전체 릴리스](https://github.com/PegeAI/radar/releases/download/v0.3.0/pegeai-radar-0.3.0.zip) · [MIT](LICENSE)
+[🌐 웹사이트](https://pegeai.com/) · [📦 Skill 다운로드 v0.3.1](https://github.com/PegeAI/radar/releases/download/v0.3.1/radar-reader-v0.3.1.zip) · [전체 릴리스](https://github.com/PegeAI/radar/releases/download/v0.3.1/pegeai-radar-0.3.1.zip) · [MIT](LICENSE)
 
 ## Radar란?
 
@@ -26,7 +26,7 @@
 ## 세 단계로 시작하기
 
 1. [웹사이트](https://pegeai.com/). 웹사이트에서 기회를 탐색하고 검증 날짜와 원문을 확인하세요. 웹 열람에는 설치가 필요 없습니다.
-2. [Skill 다운로드](https://github.com/PegeAI/radar/releases/download/v0.3.0/radar-reader-v0.3.0.zip) / [전체 릴리스](https://github.com/PegeAI/radar/releases/download/v0.3.0/pegeai-radar-0.3.0.zip). 독립 Skill ZIP의 최상위 `radar-reader/` 디렉터리를 호환 호스트에 설치하거나 전체 릴리스의 `skills/radar-reader/`를 복사하세요. `scripts/`, `agents/` 디렉터리를 유지해야 합니다. SKILL.md, Python 3.9+ (표준 라이브러리), 선택한 공개 인터페이스 또는 허가된 로컬 스냅숏에 대한 접근이 필요합니다. Codex 예: `~/.agents/skills/radar-reader`. 호스트 안내에 따라 다시 불러오세요. 모든 호스트에서의 호환성을 검증한 것은 아닙니다.
+2. [Skill 다운로드](https://github.com/PegeAI/radar/releases/download/v0.3.1/radar-reader-v0.3.1.zip) / [전체 릴리스](https://github.com/PegeAI/radar/releases/download/v0.3.1/pegeai-radar-0.3.1.zip). 독립 Skill ZIP의 최상위 `radar-reader/` 디렉터리를 호환 호스트에 설치하거나 전체 릴리스의 `skills/radar-reader/`를 복사하세요. `scripts/`, `agents/` 디렉터리를 유지해야 합니다. SKILL.md, Python 3.9+ (표준 라이브러리), 선택한 공개 인터페이스 또는 허가된 로컬 스냅숏에 대한 접근이 필요합니다. Codex 예: `~/.agents/skills/radar-reader`. 호스트 안내에 따라 다시 불러오세요. 모든 호스트에서의 호환성을 검증한 것은 아닙니다.
 3. AI에게 질문하세요.
 
 > $radar-reader를 사용해 독립 개발이나 디지털 제품과 관련된 국내외 기회를 찾아 주세요. 제 기술, 시간, 예산을 고려하여 출처, 자격, 비용, 마감일과 검증 가능한 다음 행동을 제시하고 확인되지 않은 사항은 표시해 주세요.
@@ -41,10 +41,10 @@
 
 **현재 유효한 동적 기회를 찾으려면:** AI에 `--online`을 먼저 사용하라고 명시하고, 광범위한 탐색과 이력에는 `--catalog`를 사용하세요. 출처와 검증 시간을 각각 표시하며, 카탈로그 지연을 기회가 없다는 뜻으로 해석하거나 조용히 출처를 바꾸지 마세요.
 
-## CLI: 릴리스 v0.3.0
+## CLI: 릴리스 v0.3.1
 
 ```sh
-git clone --branch v0.3.0 --depth 1 https://github.com/PegeAI/radar.git
+git clone --branch v0.3.1 --depth 1 https://github.com/PegeAI/radar.git
 cd radar
 
 python3 -B skills/radar-reader/scripts/radar_client.py --snapshot examples/demo.jsonl --market 海外
@@ -54,9 +54,11 @@ python3 -B skills/radar-reader/scripts/radar_client.py --online --market 海外
 python3 -B skills/radar-reader/scripts/radar_client.py --catalog --market 海外
 ```
 
-첫 번째 조회는 가상의 오프라인 예시입니다. `海外`는 해외 시장 필터입니다. 나머지는 공식 HTTPS 서비스에 접근해야 합니다. v0.3.0은 v0.2.0의 `--catalog`, `--view` 지원을 유지합니다. [SHA256SUMS.txt](https://github.com/PegeAI/radar/releases/download/v0.3.0/SHA256SUMS.txt).
+첫 번째 조회는 가상의 오프라인 예시입니다. `海外`는 해외 시장 필터입니다. 나머지는 공식 HTTPS 서비스에 접근해야 합니다. v0.3.1은 v0.2.0의 `--catalog`, `--view` 지원을 유지합니다. [SHA256SUMS.txt](https://github.com/PegeAI/radar/releases/download/v0.3.1/SHA256SUMS.txt).
 
-## v0.3.0 추가 명령
+v0.3.1은 유효한 독립 캠페인 HTTPS 루트의 신호 읽기 호환성을 수정합니다. 신호 및 순위 모드는 v0.3.0에서 도입되었습니다.
+
+## v0.3.1 추가 명령
 
 지원되는 소스 버전에서 실행하며 먼저 `--help`를 확인하세요.
 
