@@ -62,6 +62,12 @@ personal eligibility. Unknown deadlines remain unknown.
 
 ## 公开目录 · Public catalog
 
+### Public signals and observed boards
+
+`--signals` reads `/api/signals` from the official host. It returns an unverified signal envelope with the original discovery precision, source links and publication expiry. `--key` and `--market` filter locally. The verified v1 view has a separate scope.
+
+`--catalog --view hot|rising|events` reads the approved public boards file and revalidates the live catalog manifest around that read. Results retain the approved catalog item with an `observation` or `event` field. Group ranks apply only within a common measurement. A rank of zero denotes a single observation in its group. Rising records include comparable adjacent windows and the original source. Events use the source's occurrence time within the past 24 hours. An unpublished, expired or inconsistent batch returns an error. Board queries require a live connection.
+
 新版 CLI 支持 `--catalog`，先读取官方清单并按其 SHA-256 校验目录文件。默认视图包含长期方向与仍然有效的已核验动态，待复核的长期方向保留待复核状态。使用 `--view verified` 仅查已核验，`--view history` 查历史。返回目录版本和缓存状态。明确标注离线结果。兼容调用继续使用 `--online`。
 
 Catalog mode downloads and validates the official manifest and catalog file.
