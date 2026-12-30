@@ -8,7 +8,7 @@
 
 **ビジネス機会を発見し、評価し、検証する作業を AI とともに。**
 
-[🌐 サイトを見る](https://pegeai.com/) · [📦 Skill をダウンロード v0.3.0](https://github.com/PegeAI/radar/releases/download/v0.3.0/radar-reader-v0.3.0.zip) · [完全版](https://github.com/PegeAI/radar/releases/download/v0.3.0/pegeai-radar-0.3.0.zip) · [MIT](LICENSE)
+[🌐 サイトを見る](https://pegeai.com/) · [📦 Skill をダウンロード v0.3.1](https://github.com/PegeAI/radar/releases/download/v0.3.1/radar-reader-v0.3.1.zip) · [完全版](https://github.com/PegeAI/radar/releases/download/v0.3.1/pegeai-radar-0.3.1.zip) · [MIT](LICENSE)
 
 ## Radar とは
 
@@ -26,7 +26,7 @@
 ## 3 ステップで始める
 
 1. [サイトを見る](https://pegeai.com/). サイトを開き、検証日時と原典を確認します。閲覧だけならインストール不要です。
-2. [Skill をダウンロード](https://github.com/PegeAI/radar/releases/download/v0.3.0/radar-reader-v0.3.0.zip) / [完全版](https://github.com/PegeAI/radar/releases/download/v0.3.0/pegeai-radar-0.3.0.zip). 単体の Skill ZIP を展開して最上位の `radar-reader/` を対応ホストへ導入するか、完全版の `skills/radar-reader/` をコピーします。`scripts/` と `agents/` は残してください。SKILL.md 対応、Python 3.9+（標準ライブラリのみ）、選択した公開インターフェースまたは利用許可のあるローカルスナップショットへのアクセスが必要です。Codex の例：`~/.agents/skills/radar-reader`。再読み込みはホストの手順に従ってください。すべてのホストでの動作は未検証です。
+2. [Skill をダウンロード](https://github.com/PegeAI/radar/releases/download/v0.3.1/radar-reader-v0.3.1.zip) / [完全版](https://github.com/PegeAI/radar/releases/download/v0.3.1/pegeai-radar-0.3.1.zip). 単体の Skill ZIP を展開して最上位の `radar-reader/` を対応ホストへ導入するか、完全版の `skills/radar-reader/` をコピーします。`scripts/` と `agents/` は残してください。SKILL.md 対応、Python 3.9+（標準ライブラリのみ）、選択した公開インターフェースまたは利用許可のあるローカルスナップショットへのアクセスが必要です。Codex の例：`~/.agents/skills/radar-reader`。再読み込みはホストの手順に従ってください。すべてのホストでの動作は未検証です。
 3. AI に質問します。
 
 > $radar-reader を使い、個人開発やデジタル製品に関する国内外の機会を探してください。私のスキル、時間、予算に合わせて、原典、参加条件、費用、締切、検証可能な次の行動を示し、不明点は不明としてください。
@@ -41,10 +41,10 @@
 
 **現在の動的な機会を探す場合：** AI に明示的に `--online` を先に使うよう指示し、長期的な方向性や履歴の探索には `--catalog` を使います。それぞれの情報源と確認日時を示し、カタログの遅れを機会がないことと解釈したり、無断で取得元を切り替えたりしないでください。
 
-## CLI：リリース v0.3.0
+## CLI：リリース v0.3.1
 
 ```sh
-git clone --branch v0.3.0 --depth 1 https://github.com/PegeAI/radar.git
+git clone --branch v0.3.1 --depth 1 https://github.com/PegeAI/radar.git
 cd radar
 
 python3 -B skills/radar-reader/scripts/radar_client.py --snapshot examples/demo.jsonl --market 海外
@@ -54,9 +54,11 @@ python3 -B skills/radar-reader/scripts/radar_client.py --online --market 海外
 python3 -B skills/radar-reader/scripts/radar_client.py --catalog --market 海外
 ```
 
-最初のコマンド例は架空のオフラインデータです。`海外` は海外市場のフィルターです。他は公式 HTTPS サービスを使用します。v0.3.0 は v0.2.0 の `--catalog` と `--view` の対応を維持します。 [SHA256SUMS.txt](https://github.com/PegeAI/radar/releases/download/v0.3.0/SHA256SUMS.txt).
+最初のコマンド例は架空のオフラインデータです。`海外` は海外市場のフィルターです。他は公式 HTTPS サービスを使用します。v0.3.1 は v0.2.0 の `--catalog` と `--view` の対応を維持します。 [SHA256SUMS.txt](https://github.com/PegeAI/radar/releases/download/v0.3.1/SHA256SUMS.txt).
 
-## v0.3.0 の追加コマンド
+v0.3.1 は有効な独立キャンペーンの HTTPS ルートでのシグナル読み取りを修正します。シグナルとランキングのモードは v0.3.0 で導入されました。
+
+## v0.3.1 の追加コマンド
 
 対応バージョンで実行し、まず `--help` を確認してください。
 

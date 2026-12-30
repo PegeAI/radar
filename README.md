@@ -8,7 +8,7 @@
 
 **Let your AI discover, evaluate and verify business opportunities.**
 
-[🌐 Live Demo](https://pegeai.com/) · [📦 Download Skill v0.3.0](https://github.com/PegeAI/radar/releases/download/v0.3.0/radar-reader-v0.3.0.zip) · [Full release](https://github.com/PegeAI/radar/releases)
+[🌐 Live Demo](https://pegeai.com/) · [📦 Download Skill v0.3.1](https://github.com/PegeAI/radar/releases/download/v0.3.1/radar-reader-v0.3.1.zip) · [Full release](https://github.com/PegeAI/radar/releases)
 
 By [PegeAI](https://github.com/PegeAI) · Radar Reader · [MIT](LICENSE)
 
@@ -48,7 +48,7 @@ Visit [pegeai.com](https://pegeai.com/), browse [overseas opportunities](https:/
 
 ### 2. Install Radar in your AI
 
-Download the [standalone Radar Reader Skill v0.3.0](https://github.com/PegeAI/radar/releases/download/v0.3.0/radar-reader-v0.3.0.zip). Extract and import the top-level `radar-reader/` directory, or copy `skills/radar-reader/` from the extracted [full release](https://github.com/PegeAI/radar/releases/download/v0.3.0/pegeai-radar-0.3.0.zip). Preserve the `scripts/` and `agents/` directories.
+Download the [standalone Radar Reader Skill v0.3.1](https://github.com/PegeAI/radar/releases/download/v0.3.1/radar-reader-v0.3.1.zip). Extract and import the top-level `radar-reader/` directory, or copy `skills/radar-reader/` from the extracted [full release](https://github.com/PegeAI/radar/releases/download/v0.3.1/pegeai-radar-0.3.1.zip). Preserve the `scripts/` and `agents/` directories.
 
 Your host must support SKILL.md-compatible skills, Python 3.9+ (standard library only), and access to the selected public interface or an authorized local snapshot. For example, with Codex copy the directory to `~/.agents/skills/radar-reader`. Follow your host's instructions to reload skills; compatibility with every host has not been verified.
 
@@ -71,17 +71,17 @@ The actual [Agent page](https://pegeai.com/#agent) lets you select a record and 
 | Entry point | Best for | Scope |
 |---|---|---|
 | [Website](https://pegeai.com/) | Explore and filter opportunities | Public website and original sources |
-| [Skill ZIP v0.3.0](https://github.com/PegeAI/radar/releases/download/v0.3.0/radar-reader-v0.3.0.zip) | Query using a compatible AI host | Read-only, standalone five-file Skill |
-| [Full release v0.3.0](https://github.com/PegeAI/radar/releases/download/v0.3.0/pegeai-radar-0.3.0.zip) / source | CLI, code review and offline tests | Python 3.9+ standard library; authorized snapshots or public interfaces |
+| [Skill ZIP v0.3.1](https://github.com/PegeAI/radar/releases/download/v0.3.1/radar-reader-v0.3.1.zip) | Query using a compatible AI host | Read-only, standalone five-file Skill |
+| [Full release v0.3.1](https://github.com/PegeAI/radar/releases/download/v0.3.1/pegeai-radar-0.3.1.zip) / source | CLI, code review and offline tests | Python 3.9+ standard library; authorized snapshots or public interfaces |
 
 `--online` reads current v1 dynamic records; `--catalog` can also query long-term directions, verified dynamic records and history. These interfaces may have different versions and update times. Check the catalog's `catalogVersion/publishedAt` and record `verifiedAt/reviewAt/deadlineAt`, or v1 `checked/validUntil/deadline`. Review expiry is not the official deadline. A valid review does not establish personal eligibility. Do not treat outdated catalogs, expired history or inaccessible data as current opportunities.
 
 ## CLI examples
 
-### Released version v0.3.0
+### Released version v0.3.1
 
 ```sh
-git clone --branch v0.3.0 --depth 1 https://github.com/PegeAI/radar.git
+git clone --branch v0.3.1 --depth 1 https://github.com/PegeAI/radar.git
 cd radar
 
 python3 -B skills/radar-reader/scripts/radar_client.py --snapshot examples/demo.jsonl --market 海外
@@ -91,9 +91,11 @@ python3 -B skills/radar-reader/scripts/radar_client.py --online --market 海外
 python3 -B skills/radar-reader/scripts/radar_client.py --catalog --market 海外
 ```
 
-The sample snapshot is fictional, not a real opportunity list. The Chinese market filter `海外` selects overseas records. The other commands require access to the official HTTPS services. Version v0.3.0 retains the `--catalog` and `--view` support from v0.2.0. Verify downloads against [SHA256SUMS.txt](https://github.com/PegeAI/radar/releases/download/v0.3.0/SHA256SUMS.txt).
+The sample snapshot is fictional, not a real opportunity list. The Chinese market filter `海外` selects overseas records. The other commands require access to the official HTTPS services. Version v0.3.1 retains the `--catalog` and `--view` support from v0.2.0. Verify downloads against [SHA256SUMS.txt](https://github.com/PegeAI/radar/releases/download/v0.3.1/SHA256SUMS.txt).
 
-### Additional commands in v0.3.0
+Use v0.3.1 to fix signal reads for valid standalone HTTPS campaign roots; signal and board modes were introduced in v0.3.0.
+
+### Additional commands in v0.3.1
 
 Run from the repository root with a version that supports these options. Check `--help` first.
 
