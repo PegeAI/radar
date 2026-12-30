@@ -260,7 +260,7 @@ def verify_observation(row, name, published):
             all(type(row[k]) is str and re.fullmatch(r'[A-Za-z0-9-]{1,48}', row[k])
                 for k in ('platform', 'publisherMarket', 'targetRegion', 'observedRegion', 'language')))
     end, observed = utc(row['end']), utc(row['observedAt'])
-    require(end <= observed <= published)
+    require(end <= observed <= published and utc(row['validUntil']) <= end+timedelta(hours=72))
     if row['mode'] == 'period':
         start = utc(row['start'])
         require(start < end)
