@@ -254,7 +254,8 @@ def count(value):
 def verify_observation(row, name, published):
     expected = BOARD_ID | set(BOARD_AXIS) | {'observedAt', 'value', 'rank', 'group'}
     require(set(row) in (expected, expected | {'comparison'}))
-    require(BOARD_METRICS.get(row['metric']) == row['unit'] and count(row['value']) and count(row['rank']))
+    require(row['metric'] in BOARD_METRICS and BOARD_METRICS[row['metric']] == row['unit']
+            and count(row['value']) and count(row['rank']))
     require(row['subject'] in ('opportunity', 'linked-project') and
             all(type(row[k]) is str and re.fullmatch(r'[A-Za-z0-9-]{1,48}', row[k])
                 for k in ('platform', 'publisherMarket', 'targetRegion', 'observedRegion', 'language')))
@@ -280,9 +281,7 @@ def verify_observation(row, name, published):
         percent = str((Decimal(delta)*100/Decimal(before)).quantize(Decimal('.01'), rounding=ROUND_HALF_UP)) if before else None
         require(comparison['percentChange'] == percent)
     require(name != 'rising' or (comparison and comparison['absoluteChange'] > 0))
-    axis = [row[k] for k in BOARD_AXIS]
-    packed = json.dumps(axis, sort_keys=True, separators=(',', ':'), allow_nan=False).encode()
-    require(hashlib.sha256(packed).hexdigest()[:16] == row['group'])
+    require(type(row['group']) is str and re.fullmatch(r'[a-f0-9]{16}', row['group']))
     return comparison['absoluteChange'] if name == 'rising' else row['value']
 
 
@@ -306,7 +305,7 @@ def board_query(view, filters, *, query=None, offset=0, limit=None, clock=time.t
     active_items = {r['id']: r for r in catalog_select(catalog, 'verified', {}, now, False) if r['track'] == 'dynamic'}
     selected = []
     for name in BOARD_VIEWS:
-        groups, seen, time_order = {}, set(), None
+        groups, axes, seen, time_order = {}, {}, set(), None
         require(type(boards[name]) is list and len(boards[name]) <= 4000)
         for row in boards[name]:
             require(type(row) is dict and BOARD_ID <= row.keys())
@@ -327,6 +326,8 @@ def board_query(view, filters, *, query=None, offset=0, limit=None, clock=time.t
                 identity = (row['opportunityId'], row['eventType'], row['occurredAt'], row['sourceUrl'])
             else:
                 score = verify_observation(row, name, published)
+                axis = tuple(row[k] for k in BOARD_AXIS)
+                require(axes.setdefault(row['group'], axis) == axis)
                 groups.setdefault(row['group'], []).append((score, row['rank']))
                 identity = (row['group'], row['opportunityId'])
             require(identity not in seen)
@@ -370,7 +371,7 @@ def signals_query(filters, clock=time.time, get=None):
         source_link(row['url'])
         date = row['first']
         if type(date) is str and re.fullmatch(r'\d{4}-\d{2}-\d{2}', date):
-            require(datetime.strptime(date, '%Y-%m-%d').date() <= last.date())
+            require(datetime.strptime(date, '%Y-%m-%d').date() <= last.astimezone(timezone(timedelta(hours=8))).date())
         else:
             require(utc(date) <= last)
         if utc(row['validUntil']) > now and all(row.get(k) == v for k, v in filters.items()):
