@@ -8,7 +8,7 @@
 
 **让你的 AI 帮你发现、筛选和核实商业机会。**
 
-[🌐 在线体验](https://pegeai.com/) · [📦 下载 Skill](https://github.com/PegeAI/radar/releases/download/v0.2.0/radar-reader-v0.2.0.zip) · [完整发行包](https://github.com/PegeAI/radar/releases)
+[🌐 在线体验](https://pegeai.com/) · [📦 下载 Skill](https://github.com/PegeAI/radar/releases/download/v0.3.0/radar-reader-v0.3.0.zip) · [完整发行包](https://github.com/PegeAI/radar/releases)
 
 By [PegeAI](https://github.com/PegeAI) · Radar Reader · [MIT](LICENSE)
 
@@ -49,7 +49,7 @@ flowchart LR
 
 ### 2. 把 Radar 装进自己的 AI
 
-下载 [Radar Reader Skill v0.2.0](https://github.com/PegeAI/radar/releases/download/v0.2.0/radar-reader-v0.2.0.zip)。解压后将顶层 `radar-reader/` 导入支持 `SKILL.md` 的宿主技能目录，或从[完整发行包](https://github.com/PegeAI/radar/releases/download/v0.2.0/pegeai-radar-0.2.0.zip)复制 `skills/radar-reader/`；保留 scripts 和 agents 子目录。按宿主说明重载技能。
+下载 [Radar Reader Skill v0.3.0](https://github.com/PegeAI/radar/releases/download/v0.3.0/radar-reader-v0.3.0.zip)。解压后将顶层 `radar-reader/` 导入支持 `SKILL.md` 的宿主技能目录，或从[完整发行包](https://github.com/PegeAI/radar/releases/download/v0.3.0/pegeai-radar-0.3.0.zip)复制 `skills/radar-reader/`；保留 scripts 和 agents 子目录。按宿主说明重载技能。
 
 宿主必须支持技能目录、执行 Python 3.9+（标准库）并可访问所选公开接口或获准的本地快照。例如 Codex 可复制到 `~/.agents/skills/radar-reader`。不同宿主的安装和权限方式以各自文档为准；本项目不声称已验证所有宿主。
 
@@ -72,17 +72,17 @@ flowchart LR
 | 入口 | 适合场景 | 数据与边界 |
 |---|---|---|
 | [网站](https://pegeai.com/) | 直接查看、筛选机会 | 以网站公开展示、原始来源为准 |
-| [Skill ZIP v0.2.0](https://github.com/PegeAI/radar/releases/download/v0.2.0/radar-reader-v0.2.0.zip) | 让支持技能和 Python 执行的 AI 查询 | 只读，同版本客户端，独立五文件 Skill 包 |
-| [完整发行包 v0.2.0](https://github.com/PegeAI/radar/releases/download/v0.2.0/pegeai-radar-0.2.0.zip) / 源码 | CLI、代码审查和离线测试 | Python 3.9+ 标准库，获准快照或公开接口 |
+| [Skill ZIP v0.3.0](https://github.com/PegeAI/radar/releases/download/v0.3.0/radar-reader-v0.3.0.zip) | 让支持技能和 Python 执行的 AI 查询 | 只读，同版本客户端，独立五文件 Skill 包 |
+| [完整发行包 v0.3.0](https://github.com/PegeAI/radar/releases/download/v0.3.0/pegeai-radar-0.3.0.zip) / 源码 | CLI、代码审查和离线测试 | Python 3.9+ 标准库，获准快照或公开接口 |
 
 `--online` 读取当前 v1 动态记录；`--catalog` 也能查询目录中的长期方向、核验动态和历史。两个接口可能拥有不同版本和更新时间；检查目录的 `catalogVersion/publishedAt` 与记录的 `verifiedAt/reviewAt/deadlineAt`，或 v1 的 `checked/validUntil/deadline`。核验期限与官方截止不同，核验有效不等于你符合申请资格。不要把目录滞后、过期历史或者无法访问的数据当作当前机会。
 
 ## CLI · 可运行的例子
 
-### 发行版 v0.2.0
+### 发行版 v0.3.0
 
 ```sh
-git clone --branch v0.2.0 --depth 1 https://github.com/PegeAI/radar.git
+git clone --branch v0.3.0 --depth 1 https://github.com/PegeAI/radar.git
 cd radar
 
 # 离线合成演示（不是实际商机）
@@ -95,20 +95,24 @@ python3 -B skills/radar-reader/scripts/radar_client.py --online --market 海外
 python3 -B skills/radar-reader/scripts/radar_client.py --catalog --market 海外
 ```
 
-`--catalog` 和 `--view` 已包含在 v0.2.0。发布包校验文件：[SHA256SUMS.txt](https://github.com/PegeAI/radar/releases/download/v0.2.0/SHA256SUMS.txt)。
+v0.3.0 保留 v0.2.0 已有的 `--catalog` 和 `--view`。发布包校验文件：[SHA256SUMS.txt](https://github.com/PegeAI/radar/releases/download/v0.3.0/SHA256SUMS.txt)。
 
-### 源码 main（尚未打入 v0.2.0 发行包的增强选项）
+### v0.3.0 扩展查询
 
 以下以支持这些选项的当前源码版为例，在仓库根执行；先运行 `--help` 检查版本。
 
 ```sh
 python3 -B skills/radar-reader/scripts/radar_client.py --catalog --query "模板" --limit 5
 python3 -B skills/radar-reader/scripts/radar_client.py --catalog --view verified --ending-within 7 --refresh
+python3 -B skills/radar-reader/scripts/radar_client.py --signals
+python3 -B skills/radar-reader/scripts/radar_client.py --catalog --view hot
 ```
+
+`--signals` 提供公开信号，不等同于已核验商机。新增榜单视图（`hot`、`rising`、`events`）只使用获准的真实观测，未发布、过期或失配时报错，不视为热度为零。
 
 按 `total`、`shown`、`nextOffset` 翻页，保留过滤条件并检查目录版本。结果的 `detailUrl`（如可用）链接对应商机；原文链接仍须独立打开。空结果、过期缓存、访问失败和已撤回是不同状态，勿混淆。
 
-未指定来源参数时查询本机兼容服务 `127.0.0.1:8736`。每次只选一个来源：`--online`、`--catalog`、`--snapshot PATH` 或默认本机服务。受限/离线环境使用获准的本地 UTF-8 JSONL 快照；无法运行 Python 的用户可直接用网站。卸载时删除复制的 radar-reader 目录并按宿主要求重载；源码或解压包可直接删除。
+未指定来源参数时查询本机兼容服务 `127.0.0.1:8736`。每次只选一个来源：`--online`、`--catalog`、`--signals`、`--snapshot PATH` 或默认本机服务。受限/离线环境使用获准的本地 UTF-8 JSONL 快照；无法运行 Python 的用户可直接用网站。卸载时删除复制的 radar-reader 目录并按宿主要求重载；源码或解压包可直接删除。
 
 ## 一起建设
 

@@ -8,7 +8,7 @@
 
 **ビジネス機会を発見し、評価し、検証する作業を AI とともに。**
 
-[🌐 サイトを見る](https://pegeai.com/) · [📦 Skill をダウンロード v0.2.0](https://github.com/PegeAI/radar/releases/download/v0.2.0/radar-reader-v0.2.0.zip) · [完全版](https://github.com/PegeAI/radar/releases/download/v0.2.0/pegeai-radar-0.2.0.zip) · [MIT](LICENSE)
+[🌐 サイトを見る](https://pegeai.com/) · [📦 Skill をダウンロード v0.3.0](https://github.com/PegeAI/radar/releases/download/v0.3.0/radar-reader-v0.3.0.zip) · [完全版](https://github.com/PegeAI/radar/releases/download/v0.3.0/pegeai-radar-0.3.0.zip) · [MIT](LICENSE)
 
 ## Radar とは
 
@@ -26,7 +26,7 @@
 ## 3 ステップで始める
 
 1. [サイトを見る](https://pegeai.com/). サイトを開き、検証日時と原典を確認します。閲覧だけならインストール不要です。
-2. [Skill をダウンロード](https://github.com/PegeAI/radar/releases/download/v0.2.0/radar-reader-v0.2.0.zip) / [完全版](https://github.com/PegeAI/radar/releases/download/v0.2.0/pegeai-radar-0.2.0.zip). 単体の Skill ZIP を展開して最上位の `radar-reader/` を対応ホストへ導入するか、完全版の `skills/radar-reader/` をコピーします。`scripts/` と `agents/` は残してください。SKILL.md 対応、Python 3.9+（標準ライブラリのみ）、選択した公開インターフェースまたは利用許可のあるローカルスナップショットへのアクセスが必要です。Codex の例：`~/.agents/skills/radar-reader`。再読み込みはホストの手順に従ってください。すべてのホストでの動作は未検証です。
+2. [Skill をダウンロード](https://github.com/PegeAI/radar/releases/download/v0.3.0/radar-reader-v0.3.0.zip) / [完全版](https://github.com/PegeAI/radar/releases/download/v0.3.0/pegeai-radar-0.3.0.zip). 単体の Skill ZIP を展開して最上位の `radar-reader/` を対応ホストへ導入するか、完全版の `skills/radar-reader/` をコピーします。`scripts/` と `agents/` は残してください。SKILL.md 対応、Python 3.9+（標準ライブラリのみ）、選択した公開インターフェースまたは利用許可のあるローカルスナップショットへのアクセスが必要です。Codex の例：`~/.agents/skills/radar-reader`。再読み込みはホストの手順に従ってください。すべてのホストでの動作は未検証です。
 3. AI に質問します。
 
 > $radar-reader を使い、個人開発やデジタル製品に関する国内外の機会を探してください。私のスキル、時間、予算に合わせて、原典、参加条件、費用、締切、検証可能な次の行動を示し、不明点は不明としてください。
@@ -41,10 +41,10 @@
 
 **現在の動的な機会を探す場合：** AI に明示的に `--online` を先に使うよう指示し、長期的な方向性や履歴の探索には `--catalog` を使います。それぞれの情報源と確認日時を示し、カタログの遅れを機会がないことと解釈したり、無断で取得元を切り替えたりしないでください。
 
-## CLI：リリース v0.2.0
+## CLI：リリース v0.3.0
 
 ```sh
-git clone --branch v0.2.0 --depth 1 https://github.com/PegeAI/radar.git
+git clone --branch v0.3.0 --depth 1 https://github.com/PegeAI/radar.git
 cd radar
 
 python3 -B skills/radar-reader/scripts/radar_client.py --snapshot examples/demo.jsonl --market 海外
@@ -54,20 +54,24 @@ python3 -B skills/radar-reader/scripts/radar_client.py --online --market 海外
 python3 -B skills/radar-reader/scripts/radar_client.py --catalog --market 海外
 ```
 
-最初のコマンド例は架空のオフラインデータです。`海外` は海外市場のフィルターです。他は公式 HTTPS サービスを使用します。v0.2.0 は `--catalog` と `--view` に対応します。 [SHA256SUMS.txt](https://github.com/PegeAI/radar/releases/download/v0.2.0/SHA256SUMS.txt).
+最初のコマンド例は架空のオフラインデータです。`海外` は海外市場のフィルターです。他は公式 HTTPS サービスを使用します。v0.3.0 は v0.2.0 の `--catalog` と `--view` の対応を維持します。 [SHA256SUMS.txt](https://github.com/PegeAI/radar/releases/download/v0.3.0/SHA256SUMS.txt).
 
-## main のソース版（v0.2.0 に未収録の拡張機能）
+## v0.3.0 の追加コマンド
 
 対応バージョンで実行し、まず `--help` を確認してください。
 
 ```sh
 python3 -B skills/radar-reader/scripts/radar_client.py --catalog --query "模板" --limit 5
 python3 -B skills/radar-reader/scripts/radar_client.py --catalog --view verified --ending-within 7 --refresh
+python3 -B skills/radar-reader/scripts/radar_client.py --signals
+python3 -B skills/radar-reader/scripts/radar_client.py --catalog --view hot
 ```
+
+`--signals` は未検証の公開シグナルを返します。新しいランキングビュー（`hot`、`rising`、`events`）は承認済みの実世界の観測に基づき、未公開・期限切れ・不整合の場合はエラーとなり、注目度ゼロとはみなしません。
 
 ## データの読み方
 
-`--online` は現在の v1 動的レコード、`--catalog` は長期的な方向性、動的レコード、履歴も参照できます。両者のバージョンや更新時刻は異なる場合があります。`catalogVersion/publishedAt`、`verifiedAt/reviewAt/deadlineAt` または `checked/validUntil/deadline` を確認してください。再確認期限と公式締切は別です。空の結果、古いキャッシュ、アクセス失敗、取り下げを区別します。ページ送りは `total`、`shown`、`nextOffset` を使用し、条件とバージョンを維持します。`detailUrl` があっても原典を確認してください。取得元は `--online`、`--catalog`、`--snapshot PATH`、または既定のローカルサービス `127.0.0.1:8736` から一つだけ選びます。オフラインでは許可された UTF-8 JSONL を使用できます。
+`--online` は現在の v1 動的レコード、`--catalog` は長期的な方向性、動的レコード、履歴も参照できます。両者のバージョンや更新時刻は異なる場合があります。`catalogVersion/publishedAt`、`verifiedAt/reviewAt/deadlineAt` または `checked/validUntil/deadline` を確認してください。再確認期限と公式締切は別です。空の結果、古いキャッシュ、アクセス失敗、取り下げを区別します。ページ送りは `total`、`shown`、`nextOffset` を使用し、条件とバージョンを維持します。`detailUrl` があっても原典を確認してください。取得元は `--online`、`--catalog`、`--signals`、`--snapshot PATH`、または既定のローカルサービス `127.0.0.1:8736` から一つだけ選びます。オフラインでは許可された UTF-8 JSONL を使用できます。
 
 ## 貢献と安全性
 

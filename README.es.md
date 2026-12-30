@@ -8,7 +8,7 @@
 
 **Descubre, evalúa y verifica oportunidades de negocio con tu IA.**
 
-[🌐 Ver sitio](https://pegeai.com/) · [📦 Descargar Skill v0.2.0](https://github.com/PegeAI/radar/releases/download/v0.2.0/radar-reader-v0.2.0.zip) · [Versión completa](https://github.com/PegeAI/radar/releases/download/v0.2.0/pegeai-radar-0.2.0.zip) · [MIT](LICENSE)
+[🌐 Ver sitio](https://pegeai.com/) · [📦 Descargar Skill v0.3.0](https://github.com/PegeAI/radar/releases/download/v0.3.0/radar-reader-v0.3.0.zip) · [Versión completa](https://github.com/PegeAI/radar/releases/download/v0.3.0/pegeai-radar-0.3.0.zip) · [MIT](LICENSE)
 
 ## ¿Qué es Radar?
 
@@ -26,7 +26,7 @@ Capturas fechadas de la interfaz en chino; no demuestran solicitudes vigentes ni
 ## Empieza en tres pasos
 
 1. [Ver sitio](https://pegeai.com/). Abre el sitio, explora las oportunidades y consulta las fechas de verificación y las fuentes originales. No necesitas instalar nada para navegar.
-2. [Descargar Skill](https://github.com/PegeAI/radar/releases/download/v0.2.0/radar-reader-v0.2.0.zip) / [Versión completa](https://github.com/PegeAI/radar/releases/download/v0.2.0/pegeai-radar-0.2.0.zip). Importa la carpeta superior `radar-reader/` del ZIP independiente o copia `skills/radar-reader/` de la versión completa extraída. Conserva `scripts/` y `agents/`. El entorno debe admitir Skills compatibles con SKILL.md, Python 3.9+ (solo biblioteca estándar) y acceso a la interfaz pública elegida o a una instantánea local autorizada. Ejemplo en Codex: `~/.agents/skills/radar-reader`. Recarga las Skills según las instrucciones de tu entorno; no se ha verificado la compatibilidad con todos los entornos.
+2. [Descargar Skill](https://github.com/PegeAI/radar/releases/download/v0.3.0/radar-reader-v0.3.0.zip) / [Versión completa](https://github.com/PegeAI/radar/releases/download/v0.3.0/pegeai-radar-0.3.0.zip). Importa la carpeta superior `radar-reader/` del ZIP independiente o copia `skills/radar-reader/` de la versión completa extraída. Conserva `scripts/` y `agents/`. El entorno debe admitir Skills compatibles con SKILL.md, Python 3.9+ (solo biblioteca estándar) y acceso a la interfaz pública elegida o a una instantánea local autorizada. Ejemplo en Codex: `~/.agents/skills/radar-reader`. Recarga las Skills según las instrucciones de tu entorno; no se ha verificado la compatibilidad con todos los entornos.
 3. Pregunta a tu IA.
 
 > Usa $radar-reader para buscar oportunidades nacionales e internacionales de desarrollo independiente o productos digitales. Ten en cuenta mis habilidades, tiempo y presupuesto. Indica fuentes, requisitos, costes, plazos y un siguiente paso verificable; señala lo que no puedas confirmar.
@@ -41,10 +41,10 @@ En la [página Agent](https://pegeai.com/#agent), selecciona un registro y copia
 
 **Para buscar oportunidades dinámicas vigentes:** pide explícitamente a tu IA que utilice primero `--online`; usa `--catalog` para explorar líneas a largo plazo e historial. Indica cada fuente y su fecha de verificación. Si el catálogo está atrasado, no interpretes la ausencia de registros como falta de oportunidades ni cambies de fuente sin avisar.
 
-## CLI: versión publicada v0.2.0
+## CLI: versión publicada v0.3.0
 
 ```sh
-git clone --branch v0.2.0 --depth 1 https://github.com/PegeAI/radar.git
+git clone --branch v0.3.0 --depth 1 https://github.com/PegeAI/radar.git
 cd radar
 
 python3 -B skills/radar-reader/scripts/radar_client.py --snapshot examples/demo.jsonl --market 海外
@@ -54,20 +54,24 @@ python3 -B skills/radar-reader/scripts/radar_client.py --online --market 海外
 python3 -B skills/radar-reader/scripts/radar_client.py --catalog --market 海外
 ```
 
-La primera consulta utiliza un ejemplo ficticio sin conexión. `海外` selecciona mercados extranjeros. Las demás requieren los servicios HTTPS oficiales. v0.2.0 admite `--catalog` y `--view`. [SHA256SUMS.txt](https://github.com/PegeAI/radar/releases/download/v0.2.0/SHA256SUMS.txt).
+La primera consulta utiliza un ejemplo ficticio sin conexión. `海外` selecciona mercados extranjeros. Las demás requieren los servicios HTTPS oficiales. v0.3.0 conserva la compatibilidad con `--catalog` y `--view` de v0.2.0. [SHA256SUMS.txt](https://github.com/PegeAI/radar/releases/download/v0.3.0/SHA256SUMS.txt).
 
-## Código de main (opciones nuevas, aún no incluidas en v0.2.0)
+## Consultas adicionales en v0.3.0
 
 Ejecuta estos ejemplos en una versión compatible y comprueba primero `--help`.
 
 ```sh
 python3 -B skills/radar-reader/scripts/radar_client.py --catalog --query "模板" --limit 5
 python3 -B skills/radar-reader/scripts/radar_client.py --catalog --view verified --ending-within 7 --refresh
+python3 -B skills/radar-reader/scripts/radar_client.py --signals
+python3 -B skills/radar-reader/scripts/radar_client.py --catalog --view hot
 ```
+
+`--signals` devuelve señales públicas sin verificar. Las nuevas vistas (`hot`, `rising`, `events`) usan observaciones reales aprobadas; un lote no publicado, caducado o incoherente es un error, no interés cero.
 
 ## Cómo interpretar los datos
 
-`--online` consulta los registros dinámicos actuales de v1; `--catalog` permite consultar también líneas a largo plazo, registros dinámicos e historial. Sus versiones y horas de actualización pueden diferir. Comprueba `catalogVersion/publishedAt`, `verifiedAt/reviewAt/deadlineAt` o `checked/validUntil/deadline`. La caducidad de la revisión no es el plazo oficial ni demuestra elegibilidad personal. Distingue resultados vacíos, caché obsoleta, fallos de acceso y retiradas. Para paginar conserva los filtros y la versión; usa `total`, `shown` y `nextOffset`. Aunque exista `detailUrl`, verifica la fuente original. Elige una sola fuente: `--online`, `--catalog`, `--snapshot PATH` o el servicio local predeterminado `127.0.0.1:8736`. Sin conexión, usa una instantánea UTF-8 JSONL autorizada.
+`--online` consulta los registros dinámicos actuales de v1; `--catalog` permite consultar también líneas a largo plazo, registros dinámicos e historial. Sus versiones y horas de actualización pueden diferir. Comprueba `catalogVersion/publishedAt`, `verifiedAt/reviewAt/deadlineAt` o `checked/validUntil/deadline`. La caducidad de la revisión no es el plazo oficial ni demuestra elegibilidad personal. Distingue resultados vacíos, caché obsoleta, fallos de acceso y retiradas. Para paginar conserva los filtros y la versión; usa `total`, `shown` y `nextOffset`. Aunque exista `detailUrl`, verifica la fuente original. Elige una sola fuente: `--online`, `--catalog`, `--signals`, `--snapshot PATH` o el servicio local predeterminado `127.0.0.1:8736`. Sin conexión, usa una instantánea UTF-8 JSONL autorizada.
 
 ## Contribuciones y seguridad
 

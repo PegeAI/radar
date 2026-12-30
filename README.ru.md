@@ -8,7 +8,7 @@
 
 **Находите, оценивайте и проверяйте бизнес-возможности вместе с ИИ.**
 
-[🌐 Открыть сайт](https://pegeai.com/) · [📦 Скачать Skill v0.2.0](https://github.com/PegeAI/radar/releases/download/v0.2.0/radar-reader-v0.2.0.zip) · [Полный релиз](https://github.com/PegeAI/radar/releases/download/v0.2.0/pegeai-radar-0.2.0.zip) · [MIT](LICENSE)
+[🌐 Открыть сайт](https://pegeai.com/) · [📦 Скачать Skill v0.3.0](https://github.com/PegeAI/radar/releases/download/v0.3.0/radar-reader-v0.3.0.zip) · [Полный релиз](https://github.com/PegeAI/radar/releases/download/v0.3.0/pegeai-radar-0.3.0.zip) · [MIT](LICENSE)
 
 ## Что такое Radar?
 
@@ -26,7 +26,7 @@
 ## Три шага для начала
 
 1. [Открыть сайт](https://pegeai.com/). Откройте сайт, изучите возможности, даты проверки и первоисточники. Для просмотра ничего устанавливать не нужно.
-2. [Скачать Skill](https://github.com/PegeAI/radar/releases/download/v0.2.0/radar-reader-v0.2.0.zip) / [Полный релиз](https://github.com/PegeAI/radar/releases/download/v0.2.0/pegeai-radar-0.2.0.zip). Импортируйте верхнюю папку `radar-reader/` из отдельного ZIP-файла Skill либо скопируйте `skills/radar-reader/` из распакованного полного релиза. Сохраните `scripts/` и `agents/`. Среда должна поддерживать навыки SKILL.md, Python 3.9+ (только стандартная библиотека) и доступ к выбранному публичному интерфейсу или разрешённому локальному снимку данных. Пример для Codex: `~/.agents/skills/radar-reader`. Перезагрузите навыки по инструкции среды; совместимость со всеми средами не проверена.
+2. [Скачать Skill](https://github.com/PegeAI/radar/releases/download/v0.3.0/radar-reader-v0.3.0.zip) / [Полный релиз](https://github.com/PegeAI/radar/releases/download/v0.3.0/pegeai-radar-0.3.0.zip). Импортируйте верхнюю папку `radar-reader/` из отдельного ZIP-файла Skill либо скопируйте `skills/radar-reader/` из распакованного полного релиза. Сохраните `scripts/` и `agents/`. Среда должна поддерживать навыки SKILL.md, Python 3.9+ (только стандартная библиотека) и доступ к выбранному публичному интерфейсу или разрешённому локальному снимку данных. Пример для Codex: `~/.agents/skills/radar-reader`. Перезагрузите навыки по инструкции среды; совместимость со всеми средами не проверена.
 3. Задайте вопрос своему ИИ.
 
 > Используй $radar-reader, чтобы найти возможности для независимой разработки или цифровых продуктов в моей стране и за рубежом. Учти мои навыки, время и бюджет. Укажи источники, требования, затраты, сроки и следующий проверяемый шаг; отметь всё, что не удалось подтвердить.
@@ -41,10 +41,10 @@
 
 **Для поиска актуальных динамических возможностей:** явно попросите ИИ сначала использовать `--online`, а `--catalog` — для широкого поиска направлений и истории. Указывайте источник и дату проверки отдельно. Если каталог отстаёт, не считайте отсутствующие записи отсутствием возможностей и не меняйте источник без предупреждения.
 
-## CLI: релиз v0.2.0
+## CLI: релиз v0.3.0
 
 ```sh
-git clone --branch v0.2.0 --depth 1 https://github.com/PegeAI/radar.git
+git clone --branch v0.3.0 --depth 1 https://github.com/PegeAI/radar.git
 cd radar
 
 python3 -B skills/radar-reader/scripts/radar_client.py --snapshot examples/demo.jsonl --market 海外
@@ -54,20 +54,24 @@ python3 -B skills/radar-reader/scripts/radar_client.py --online --market 海外
 python3 -B skills/radar-reader/scripts/radar_client.py --catalog --market 海外
 ```
 
-Первый запрос использует вымышленный локальный пример. `海外` — фильтр зарубежных рынков. Для остальных нужен доступ к официальным HTTPS-интерфейсам. v0.2.0 поддерживает `--catalog` и `--view`. [SHA256SUMS.txt](https://github.com/PegeAI/radar/releases/download/v0.2.0/SHA256SUMS.txt).
+Первый запрос использует вымышленный локальный пример. `海外` — фильтр зарубежных рынков. Для остальных нужен доступ к официальным HTTPS-интерфейсам. v0.3.0 сохраняет поддержку `--catalog` и `--view` из v0.2.0. [SHA256SUMS.txt](https://github.com/PegeAI/radar/releases/download/v0.3.0/SHA256SUMS.txt).
 
-## Исходный код main (расширения отсутствуют в v0.2.0)
+## Дополнительные команды v0.3.0
 
 Используйте версию, поддерживающую эти параметры, сначала проверьте `--help`.
 
 ```sh
 python3 -B skills/radar-reader/scripts/radar_client.py --catalog --query "模板" --limit 5
 python3 -B skills/radar-reader/scripts/radar_client.py --catalog --view verified --ending-within 7 --refresh
+python3 -B skills/radar-reader/scripts/radar_client.py --signals
+python3 -B skills/radar-reader/scripts/radar_client.py --catalog --view hot
 ```
+
+`--signals` возвращает открытые, ещё не проверенные сигналы. Новые представления (`hot`, `rising`, `events`) основаны на одобренных наблюдениях реального мира; отсутствие опубликованного или актуального согласованного пакета означает ошибку, а не нулевой интерес.
 
 ## Как читать данные
 
-`--online` читает актуальные динамические записи v1; `--catalog` также позволяет просматривать долгосрочные направления, динамические записи и историю. Версии и время обновления могут различаться. Проверяйте `catalogVersion/publishedAt`, `verifiedAt/reviewAt/deadlineAt` или `checked/validUntil/deadline`. Срок повторной проверки не равен официальному сроку и не подтверждает право на участие. Пустой результат, устаревший кэш, ошибка доступа и отозванная запись — разные состояния. При переходе между страницами сохраняйте фильтры и версию; используйте `total`, `shown`, `nextOffset`. Даже при наличии `detailUrl` проверьте первоисточник. Выберите только один источник: `--online`, `--catalog`, `--snapshot PATH` или локальный сервис по умолчанию `127.0.0.1:8736`. Без сети можно использовать разрешённый снимок UTF-8 JSONL.
+`--online` читает актуальные динамические записи v1; `--catalog` также позволяет просматривать долгосрочные направления, динамические записи и историю. Версии и время обновления могут различаться. Проверяйте `catalogVersion/publishedAt`, `verifiedAt/reviewAt/deadlineAt` или `checked/validUntil/deadline`. Срок повторной проверки не равен официальному сроку и не подтверждает право на участие. Пустой результат, устаревший кэш, ошибка доступа и отозванная запись — разные состояния. При переходе между страницами сохраняйте фильтры и версию; используйте `total`, `shown`, `nextOffset`. Даже при наличии `detailUrl` проверьте первоисточник. Выберите только один источник: `--online`, `--catalog`, `--signals`, `--snapshot PATH` или локальный сервис по умолчанию `127.0.0.1:8736`. Без сети можно использовать разрешённый снимок UTF-8 JSONL.
 
 ## Вклад и безопасность
 
