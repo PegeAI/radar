@@ -261,6 +261,36 @@ class CatalogTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             reader.signals_query({}, lambda: self.now, get)
 
+    def test_signals_accept_standalone_campaign_root_without_loosening_boards(self):
+        row = dict(key='sample-root-lead', url='https://campaign.example/', first='2026-02-28',
+                   title='Fictional lead', summary='An explicitly unverified fixture', sourceLabel='Sample',
+                   sourceKind='original', status='unverified', market='海外', validUntil='2026-03-02T00:00:00Z')
+        data = dict(last='2026-03-01T00:00:00Z', rows=[row])
+        for url in ('https://campaign.example/', 'https://campaign.example',
+                    'https://campaign.example/?id=demo', 'https://campaign.example/news/2026?id=demo'):
+            with self.subTest(url=url):
+                row['url'] = url
+                self.assertEqual(reader.signals_query({}, lambda: self.now,
+                    MagicMock(return_value=json.dumps(data).encode())), data)
+        for root in ('https://campaign.example/', 'https://campaign.example'):
+            with self.assertRaises(ValueError):
+                reader.source_link(root)
+        reader.source_link('https://campaign.example/news')
+
+    def test_signal_source_links_reject_unsafe_hosts_paths_and_queries(self):
+        for url in ('http://campaign.example/', 'https://campaign.example:443/',
+                    'https://name@campaign.example/', 'https://campaign.example/#fragment',
+                    'https://campaign.example/\\wrong', 'https://campaign.example/%2e%2e/',
+                    'https://campaign.example/../', 'https://campaign.example/a/./b',
+                    'https://campaign.example/?token=demo', 'https://campaign.example/?id=',
+                    'https://campaign.example/?id=demo&ID=again', 'https://campaign.example/?id=demo&bad',
+                    'https://campaign.example/?id=has%20space', 'https://campaign.example/?',
+                    'https://127.0.0.1/', 'https://localhost/', 'https://service.internal/',
+                    'https://service.local/', 'https://campaign..example/', 'https://bad-.example/',
+                    'https://pegeai.com/', 'https://private.pegeai.com/'):
+            with self.subTest(url=url), self.assertRaises(ValueError):
+                reader.signal_source_link(url)
+
     def test_boards_bind_the_live_catalog_and_verify_evidence(self):
         axis = ['fictional', 'CN', 'CN', 'CN', 'zh', 'opportunity', 'joined', 'people',
                 'cumulative', None, '2026-02-28T23:59:59Z']

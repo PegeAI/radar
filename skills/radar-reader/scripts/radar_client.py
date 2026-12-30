@@ -11,7 +11,7 @@ import http.client
 import json
 import sys
 from datetime import datetime, timedelta, timezone
-from urllib.parse import urlencode, urlsplit
+from urllib.parse import parse_qsl, urlencode, urlsplit
 
 PAGE_SIZE = 50
 MAX_RESPONSE_BYTES = 2_000_000
@@ -247,6 +247,29 @@ def source_link(value):
             and url.netloc != 'pegeai.com' and not url.netloc.endswith('.pegeai.com'))
 
 
+
+def signal_source_link(value):
+    """Match the public-signal locator contract; standalone campaign roots are valid.
+
+    Never fetch or execute source URLs. Board evidence still requires a specific path.
+    """
+    require(type(value) is str and len(value) <= 500 and re.fullmatch(
+        r'https://[a-z0-9.-]+(?:/[A-Za-z0-9._~/-]*)?(?:\?[a-zA-Z0-9._~=&-]+)?', value))
+    url = urlsplit(value)
+    labels = url.netloc.split('.')
+    require(len(labels) > 1 and all(re.fullmatch(r'[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?', x)
+                                   for x in labels)
+            and labels[-1].isalpha()
+            and labels[-1] not in ('localhost', 'local', 'internal', 'home', 'lan')
+            and labels[-2:] != ['pegeai', 'com']
+            and not any(x in ('.', '..') for x in url.path.split('/')))
+    args = parse_qsl(url.query, keep_blank_values=True, strict_parsing=True,
+                     max_num_fields=7) if url.query else []
+    keys = [k.lower() for k, _ in args]
+    require(len(keys) == len(set(keys))
+            and all(k in ('id', 'articleid', 'p', 'v', 'page', 'hl', 'lang') for k in keys)
+            and all(re.fullmatch(r'[a-zA-Z0-9._~-]{1,60}', v) for _, v in args))
+
 def count(value):
     return type(value) is int and 0 <= value <= 2**53-1
 
@@ -368,7 +391,7 @@ def signals_query(filters, clock=time.time, get=None):
         seen.add(row['key'])
         for key in ('title', 'summary', 'sourceLabel'):
             plain(row[key])
-        source_link(row['url'])
+        signal_source_link(row['url'])
         date = row['first']
         if type(date) is str and re.fullmatch(r'\d{4}-\d{2}-\d{2}', date):
             require(datetime.strptime(date, '%Y-%m-%d').date() <= last.astimezone(timezone(timedelta(hours=8))).date())
